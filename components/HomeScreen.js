@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import FrailtyAssessmentScreen from './FrailtyAssessment';
+import StepTracker from './StepTracker';
 
 const { width } = Dimensions.get('window');
 
@@ -805,6 +806,11 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
           <Text style={styles.statLabel}>Weekly Goals</Text>
         </View>
 
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Daily Activity</Text>
+          <StepTracker />
+        </View>
+
         <View style={styles.statCard}>
           <View style={[styles.statIcon, { backgroundColor: '#f59e0b20' }]}>
             <Text style={styles.statIconEmoji}>🔥</Text>
@@ -813,6 +819,24 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
           <Text style={styles.statLabel}>Day Streak</Text>
         </View>
       </View>
+      {/* Walking Time */}
+      <View style={styles.statCard}>
+        <View style={[styles.statIcon, { backgroundColor: '#10b98120' }]}>
+          <Text style={styles.statIconEmoji}>⏱️</Text>
+        </View>
+        <Text style={styles.statNumber}>{user.walkingTime || 0} min</Text>
+        <Text style={styles.statLabel}>Walking Time</Text>
+      </View>
+
+      {/* Steps */}
+      <View style={styles.statCard}>
+        <View style={[styles.statIcon, { backgroundColor: '#6366f120' }]}>
+          <Text style={styles.statIconEmoji}>👟</Text>
+        </View>
+        <Text style={styles.statNumber}>{user.steps || 0}</Text>
+        <Text style={styles.statLabel}>Steps Today</Text>
+      </View>
+
 
       <Text style={styles.sectionTitle}>Your Health Tips</Text>
       <Text style={styles.sectionDescription}>

@@ -153,6 +153,8 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
               weeklyGoals: 5,
               completedGoals: 3,
               streakDays: 12,
+              walkingTime: 45,
+              steps: 6200
             };
 
             setMessage('Perfect! Welcome back to LiveWell!');
@@ -173,6 +175,8 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
             weeklyGoals: 5,
             completedGoals: 3,
             streakDays: 12,
+            walkingTime: 45,
+  steps: 6200
           };
 
           setMessage('Perfect! Welcome back to LiveWell!');
@@ -244,6 +248,8 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
           weeklyGoals: 5,
           completedGoals: 3,
           streakDays: 12,
+          walkingTime: 45,
+  steps: 6200
         };
 
         setTimeout(() => {
