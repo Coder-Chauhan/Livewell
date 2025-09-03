@@ -70,7 +70,7 @@ export default function App() {
           headers: {
             'Content-Type': 'application/json',
             'Ocp-Apim-Subscription-Key': process.env.EXPO_PUBLIC_APIM_KEY,           
-            'Authorization': `Bearer ${user.token}`, // If you store the JWT token
+            'Authorization': `Bearer ${user.token}`,
           },
           body: JSON.stringify({
             userId: user.id,
