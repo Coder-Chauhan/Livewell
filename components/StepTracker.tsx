@@ -1,6 +1,6 @@
 import { Pedometer } from "expo-sensors";
 import React, { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 
 const StepTracker = () => {
   const [isPedometerAvailable, setIsPedometerAvailable] = useState("checking...");
@@ -8,15 +8,21 @@ const StepTracker = () => {
   let subscription: any = null;
 
   useEffect(() => {
-    // Check availability
+    // Handle Web explicitly (no pedometer support)
+    if (Platform.OS === "web") {
+      setIsPedometerAvailable("no");
+      return;
+    }
+
+    // Check availability on device
     Pedometer.isAvailableAsync().then(
       (result) => setIsPedometerAvailable(result ? "yes" : "no"),
       (error) => setIsPedometerAvailable("error: " + error)
     );
 
-    // Track steps in real-time
+    // Track steps in real-time if available
     subscription = Pedometer.watchStepCount((result) => {
-      setTodaySteps(result.steps); // On Android, this is live steps since device boot or start
+      setTodaySteps(result.steps);
     });
 
     return () => {
@@ -28,7 +34,9 @@ const StepTracker = () => {
     <View style={styles.container}>
       <Text style={styles.header}>👣 Step Tracker</Text>
       <Text style={styles.text}>Pedometer available: {isPedometerAvailable}</Text>
-      <Text style={styles.text}>Steps Today: {todaySteps}</Text>
+      {isPedometerAvailable === "yes" ? (
+        <Text style={styles.text}>Steps Today: {todaySteps}</Text>
+      ) : null}
     </View>
   );
 };
