@@ -865,29 +865,11 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
           <Text style={styles.statLabel}>Steps Today</Text>
         </View>
       </View>
-      
-      <Text style={styles.sectionTitle}>Your Health Tips</Text>
-      <Text style={styles.sectionDescription}>
-        Simple steps to stay healthy every day
-      </Text>
-      
-      <View style={styles.avoidGrid}>
-        {avoidFramework.slice(0, 3).map((item) => (
-          <TouchableOpacity
-            key={item.id}
-            style={[styles.avoidCard, { borderLeftColor: item.color, borderLeftWidth: 6 }]}
-            onPress={() => setActiveSection('health')}
-          >
-            <View style={[styles.avoidIcon, { backgroundColor: `${item.color}20` }]}>
-              <Text style={styles.avoidIconEmoji}>{item.icon}</Text>
-            </View>
-            <View style={styles.avoidTextContainer}>
-              <Text style={styles.avoidTitle}>{item.title}</Text>
-              <Text style={styles.avoidDescription}>{item.description}</Text>
-            </View>
-          </TouchableOpacity>
-        ))}
-      </View>
+
+      {/* <HealthTips
+        tips={avoidFramework.slice(0, 3)}
+        onSelectTip={() => setActiveSection("health")}
+      /> */}
 
       <Text style={styles.sectionTitle}>Today's Activities</Text>
       <Text style={styles.sectionDescription}>
