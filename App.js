@@ -43,6 +43,8 @@ export default function App() {
       weeklyGoals: userData.weeklyGoals || 5,
       completedGoals: userData.completedGoals || 0,
       streakDays: userData.streakDays || 0,
+      walkingTime: 30,  // in minutes
+      steps: 4500,
     };
     
     console.log('Setting user with name:', completeUserData.name);
