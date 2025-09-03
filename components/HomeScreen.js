@@ -325,7 +325,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     },
     menuContainer: {
       backgroundColor: '#ffffff',
-      width: Math.min(320, width * 0.85),
+      width: '100%',
       height: '100%',
       paddingTop: 60,
       paddingHorizontal: 20,
@@ -343,10 +343,12 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       alignItems: 'center',
     },
     menuLogo: {
-      backgroundColor: 'rgb(73, 180, 255)',
+      backgroundColor: '#fff',
       borderRadius: 50,
-      padding: 15,
+      padding: 5,
       marginBottom: 12,
+      borderWidth:5,
+      borderColor:'#22c55e',
     },
     menuLogoImage: {
       width: 30,
@@ -686,17 +688,39 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     retakeButton: {
       backgroundColor: '#8b5cf6',
       borderRadius: 6,
-      paddingVertical: 20,
-      paddingHorizontal: 15,
+      paddingVertical: 10,
+      paddingHorizontal: 10,
       marginTop: 8,
       alignItems: 'center',
     },
     retakeButtonText: {
       color: '#ffffff',
-      fontSize: getFontSize(20),
+      fontSize: getFontSize(12),
       fontWeight: '600',
     },
-  });
+    chatbotButton: {
+    position: 'absolute',
+    bottom: 20,
+    left: '50%',
+    marginLeft: -50, // half of the button width to center it
+    width: 100,
+    height: 100,
+    borderRadius: 30,
+    backgroundColor: '#3b82f6',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  chatbotAvatar: {
+    width: 80,
+    height: 80,
+    borderRadius: 20,
+  },
+});
 
   const FontSizeButtons = () => (
     <View style={styles.fontSizeContainer}>
@@ -727,7 +751,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
   const HamburgerMenu = () => (
     <Modal
       visible={isMenuOpen}
-      animationType="slide"
+      animationType='none'
       transparent={true}
       onRequestClose={() => setIsMenuOpen(false)}
     >
@@ -782,7 +806,6 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       </Text>
 
       <View style={styles.statsContainer}>
-        {/* Wellness Score Card with Retake Option */}
         <View style={styles.statCard}>
           <View style={[styles.statIcon, { backgroundColor: '#22c55e20' }]}>
             <Text style={styles.statIconEmoji}>⭐</Text>
@@ -791,6 +814,9 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
           <Text style={styles.statLabel}>Wellness Score</Text>
         </View>
         <View style={styles.statCard}>
+          <View style={[styles.statIcon, { backgroundColor: '#22c55e20' }]}>
+            <Text style={styles.statIconEmoji}>📝</Text>
+          </View>
           <TouchableOpacity 
             style={styles.retakeButton}
             onPress={() => setShowFrailtyAssessment(true)}
@@ -806,9 +832,11 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
           <Text style={styles.statLabel}>Weekly Goals</Text>
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Daily Activity</Text>
-          <StepTracker />
+        <View style={styles.statCard}>
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Daily Activity</Text>
+            <StepTracker />
+          </View>
         </View>
 
         <View style={styles.statCard}>
@@ -818,26 +846,26 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
           <Text style={styles.statNumber}>{user.streakDays}</Text>
           <Text style={styles.statLabel}>Day Streak</Text>
         </View>
-      </View>
-      {/* Walking Time */}
-      <View style={styles.statCard}>
-        <View style={[styles.statIcon, { backgroundColor: '#10b98120' }]}>
-          <Text style={styles.statIconEmoji}>⏱️</Text>
+
+        {/* Walking Time */}
+        <View style={styles.statCard}>
+          <View style={[styles.statIcon, { backgroundColor: '#10b98120' }]}>
+            <Text style={styles.statIconEmoji}>⏱️</Text>
+          </View>
+          <Text style={styles.statNumber}>{user.walkingTime || 0} min</Text>
+          <Text style={styles.statLabel}>Walking Time</Text>
         </View>
-        <Text style={styles.statNumber}>{user.walkingTime || 0} min</Text>
-        <Text style={styles.statLabel}>Walking Time</Text>
-      </View>
 
-      {/* Steps */}
-      <View style={styles.statCard}>
-        <View style={[styles.statIcon, { backgroundColor: '#6366f120' }]}>
-          <Text style={styles.statIconEmoji}>👟</Text>
+        {/* Steps */}
+        <View style={styles.statCard}>
+          <View style={[styles.statIcon, { backgroundColor: '#6366f120' }]}>
+            <Text style={styles.statIconEmoji}>👟</Text>
+          </View>
+          <Text style={styles.statNumber}>{user.steps || 0}</Text>
+          <Text style={styles.statLabel}>Steps Today</Text>
         </View>
-        <Text style={styles.statNumber}>{user.steps || 0}</Text>
-        <Text style={styles.statLabel}>Steps Today</Text>
       </View>
-
-
+      
       <Text style={styles.sectionTitle}>Your Health Tips</Text>
       <Text style={styles.sectionDescription}>
         Simple steps to stay healthy every day
@@ -1538,6 +1566,17 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       </View>
 
       <HamburgerMenu />
+      <TouchableOpacity 
+        style={styles.chatbotButton} 
+        onPress={() => alert('Chatbot coming soon!')}
+      >
+        <Image
+          source={require('../assets/images/chatbot-avatar.png')}
+          style={styles.chatbotAvatar}
+          resizeMode="cover"
+        />
+      </TouchableOpacity>
+
     </SafeAreaView>
   );
 };
