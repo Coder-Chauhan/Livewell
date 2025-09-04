@@ -1,40 +1,138 @@
-// screens/ProfileScreen.js - Corrected version
+// screens/ProfileScreen.js - Updated with backend integration
 import { useState } from 'react';
 import {
-    Alert,
-    Dimensions,
-    SafeAreaView,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  Alert,
+  Dimensions,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 
 const { width } = Dimensions.get('window');
 
-const handleSave = () => {
-    console.log('SAVE BUTTON CLICKED!');
+const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
+  const [fontSize, setFontSize] = useState('normal');
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedName, setEditedName] = useState(user.name || '');
+  const [editedEmail, setEditedEmail] = useState(user.email || '');
+  const [editedPhone, setEditedPhone] = useState(user.phoneNumber || '');
+  const [isSaving, setIsSaving] = useState(false);
+
+  // API configuration
+  const API_BASE_URL = 'https://mws-apim-test-01.azure-api.net/v1';
+  const subscriptionKey = process.env.EXPO_PUBLIC_APIM_KEY;
+  
+  const updateProfileAPI = async (profileData) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/user/profile/update-v2`, {
+        method: 'POST',
+        headers: {
+          'Host': 'mws-apim-test-01.azure-api.net',
+          'Content-Type': 'application/json',
+          'Ocp-Apim-Subscription-Key': subscriptionKey,
+        },
+        body: JSON.stringify(profileData)
+      });
+
+      if (!response.ok) {
+        const errorData = await response.text();
+        throw new Error(`API Error: ${response.status} - ${errorData}`);
+      }
+
+      const result = await response.json();
+      return result;
+    } catch (error) {
+      console.error('Profile update API error:', error);
+      throw error;
+    }
+  };
+
+  const handleSave = async () => {
+    console.log('=== SAVE BUTTON CLICKED ===');
+    console.log('Current user object:', user);
+    console.log('Form values:', {
+      name: editedName.trim(),
+      email: editedEmail.trim(),
+      phone: editedPhone.trim()
+    });
+    
     if (!editedName.trim() || !editedEmail.trim()) {
       Alert.alert('Error', 'Please fill in your name and email address.');
       return;
     }
 
-    const updatedUser = {
-      ...user,
-      name: editedName.trim(),
-      email: editedEmail.trim(),
-      phoneNumber: editedPhone.trim(),
-    };
-    
-    if (onUpdateUser) {
-        console.log('Current user:', user)
-      onUpdateUser(updatedUser);
-    }
+    setIsSaving(true);
 
-    setIsEditing(false);
-    Alert.alert('Success', 'Your profile has been updated!');
+    try {
+      // Prepare the API payload matching the expected backend format
+      const apiPayload = {
+        emailAddress: editedEmail.trim(),
+        passkey: user.passkey || user.password || "mySecurePass123", // Use existing or default
+        profile: {
+          age: user.profile?.age || user.age || 75,
+          height: user.profile?.height || user.height || "5'8\"",
+          weight: user.profile?.weight || user.weight || "170lbs", 
+          exerciseLevel: user.profile?.exerciseLevel || user.exerciseLevel || "light",
+          medicalConditions: user.profile?.medicalConditions || user.medicalConditions || ["diabetes","arthritis"],
+          fallHistory: user.profile?.fallHistory || user.fallHistory || "no_falls",
+          mobilityAids: user.profile?.mobilityAids || user.mobilityAids || "cane"
+        }
+      };
+
+      console.log('=== API PAYLOAD ===');
+      console.log('Sending to backend:', JSON.stringify(apiPayload, null, 2));
+
+      // Call the backend API
+      const apiResponse = await updateProfileAPI(apiPayload);
+      console.log('=== API SUCCESS ===');
+      console.log('Backend response:', apiResponse);
+
+      // Update local user state with both form data and API response
+      const updatedUser = {
+        ...user,
+        name: editedName.trim(),
+        email: editedEmail.trim(),
+        emailAddress: editedEmail.trim(),
+        phoneNumber: editedPhone.trim(),
+        // Merge any data returned from the backend
+        ...(apiResponse || {})
+      };
+      
+      console.log('=== UPDATING LOCAL STATE ===');
+      console.log('Updated user object:', updatedUser);
+      
+      if (onUpdateUser) {
+        onUpdateUser(updatedUser);
+      }
+
+      setIsEditing(false);
+      Alert.alert('Success', 'Your profile has been updated successfully!');
+
+    } catch (error) {
+      console.error('=== PROFILE UPDATE FAILED ===');
+      console.error('Error details:', error);
+      console.error('Error message:', error.message);
+      
+      // Show detailed error for debugging
+      let errorMessage = 'An error occurred while updating your profile.';
+      
+      if (error.message.includes('Failed to fetch')) {
+        errorMessage = 'Network error: Unable to connect to server. Please check your internet connection.';
+      } else if (error.message.includes('API Error: 4')) {
+        errorMessage = 'Invalid data: Please check your input and try again.';
+      } else if (error.message.includes('API Error: 5')) {
+        errorMessage = 'Server error: Please try again later.';
+      }
+      
+      Alert.alert('Update Failed', `${errorMessage}\n\nError: ${error.message}`);
+    } finally {
+      setIsSaving(false);
+      console.log('=== SAVE OPERATION COMPLETE ===');
+    }
   };
 
   const handleCancel = () => {
@@ -43,13 +141,6 @@ const handleSave = () => {
     setEditedPhone(user.phoneNumber || '');
     setIsEditing(false);
   };
-
-const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
-  const [fontSize, setFontSize] = useState('normal');
-  const [isEditing, setIsEditing] = useState(false);
-  const [editedName, setEditedName] = useState(user.name || '');
-  const [editedEmail, setEditedEmail] = useState(user.email || '');
-  const [editedPhone, setEditedPhone] = useState(user.phoneNumber || '');
 
   const getFontSize = (baseSize) => {
     const multiplier = fontSize === 'extra-large' ? 1.4 : fontSize === 'large' ? 1.2 : 1;
@@ -269,6 +360,10 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
       borderRadius: 12,
       padding: 16,
       alignItems: 'center',
+      opacity: 1,
+    },
+    saveButtonDisabled: {
+      opacity: 0.7,
     },
     cancelButton: {
       flex: 1,
@@ -485,6 +580,7 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
                     value={editedName}
                     onChangeText={setEditedName}
                     placeholder="Enter your full name"
+                    editable={!isSaving}
                   />
                 </View>
 
@@ -496,6 +592,7 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
                     onChangeText={setEditedEmail}
                     placeholder="Enter your email"
                     keyboardType="email-address"
+                    editable={!isSaving}
                   />
                 </View>
 
@@ -507,6 +604,7 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
                     onChangeText={setEditedPhone}
                     placeholder="Enter your phone number"
                     keyboardType="phone-pad"
+                    editable={!isSaving}
                   />
                 </View>
 
@@ -514,15 +612,22 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
                   <TouchableOpacity 
                     style={styles.cancelButton}
                     onPress={handleCancel}
+                    disabled={isSaving}
                   >
                     <Text style={styles.buttonText}>Cancel</Text>
                   </TouchableOpacity>
                   
                   <TouchableOpacity 
-                    style={styles.saveButton}
+                    style={[
+                      styles.saveButton,
+                      isSaving && styles.saveButtonDisabled
+                    ]}
                     onPress={handleSave}
+                    disabled={isSaving}
                   >
-                    <Text style={styles.buttonText}>Save</Text>
+                    <Text style={styles.buttonText}>
+                      {isSaving ? 'Saving...' : 'Save'}
+                    </Text>
                   </TouchableOpacity>
                 </View>
               </>
