@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import HomeWorkouts from "./HomeWorkouts";
+
 import {
   Alert,
   Dimensions,
@@ -62,6 +64,38 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       );
     }
   };
+
+  const homeWorkouts = [
+    {
+      id: "stretch",
+      title: "Morning Stretches",
+      description: "Gentle stretches to wake up your body",
+      icon: "🤸‍♀️",
+      color: "#22c55e",
+    },
+    {
+      id: "chair-squats",
+      title: "Chair Squats",
+      description: "Strengthen legs using a sturdy chair",
+      icon: "🪑",
+      color: "#f59e0b",
+    },
+    {
+      id: "arm-raises",
+      title: "Arm Raises",
+      description: "Light arm exercises with or without weights",
+      icon: "💪",
+      color: "#3b82f6",
+    },
+    {
+      id: "breathing",
+      title: "Breathing Exercise",
+      description: "Relax and boost oxygen flow with deep breaths",
+      icon: "🌬️",
+      color: "#8b5cf6",
+    },
+  ];
+
 
   const navigationItems = [
     { id: 'home', label: 'Home', icon: '🏠' },
@@ -197,7 +231,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     },
     header: {
       backgroundColor: '#ffffff',
-      paddingTop: 20,
+      paddingTop: 30,
       paddingBottom: 20,
       paddingHorizontal: 20,
       borderBottomWidth: 2,
@@ -215,7 +249,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       flex: 1,
     },
     hamburgerButton: {
-      backgroundColor: '#22c55e',
+      backgroundColor: '#fff',
       borderRadius: 12,
       padding: 12,
       marginRight: 16,
@@ -231,7 +265,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     },
     hamburgerIcon: {
       fontSize: 24,
-      color: '#ffffff',
+      color: '#000',
       fontWeight: 'bold',
     },
     logoContainer: {
@@ -240,12 +274,13 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       flex: 1,
     },
     logo: {
-      backgroundColor: 'rgb(73 180 255)',
       borderRadius: 50,
-      padding: 12,
+      padding: 5,
       marginRight: 12,
       alignItems: 'center',
       justifyContent: 'center',
+      borderWidth:5,
+      borderColor:'rgb(34, 197, 94)',
     },
     logoImage: {
       width: 24,
@@ -326,7 +361,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     menuContainer: {
       backgroundColor: '#ffffff',
       width: '100%',
-      height: '100%',
+      height: '100vh',
       paddingTop: 60,
       paddingHorizontal: 20,
       shadowColor: '#000',
@@ -865,6 +900,11 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
           <Text style={styles.statLabel}>Steps Today</Text>
         </View>
       </View>
+
+      <HomeWorkouts
+  workouts={homeWorkouts}
+  onSelect={(workout) => alert(`Selected: ${workout.title}`)}
+/>
 
       {/* <HealthTips
         tips={avoidFramework.slice(0, 3)}

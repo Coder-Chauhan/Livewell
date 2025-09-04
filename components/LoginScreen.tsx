@@ -300,8 +300,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
     }
 
     try {
-      // FIXED: correct endpoint path
-      const response = await fetch('https://mws-apim-test-01.azure-api.net/v1/RegisterUser', {
+      const response = await fetch('https://mws-apim-test-01.azure-api.net/v1/auth/register', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
