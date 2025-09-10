@@ -14,6 +14,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import ChatScreen from './chatbot/ChatScreen';
 import FrailtyAssessmentScreen from './FrailtyAssessment';
 import StepTracker from './StepTracker';
 
@@ -25,6 +26,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showFrailtyAssessment, setShowFrailtyAssessment] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [showChatbot, setShowChatbot] = useState(false);
   const [editedProfile, setEditedProfile] = useState({
     name: user.name || '',
     email: user.email || '',
@@ -48,21 +50,14 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
   };
 
   const handleLogout = () => {
-    if (typeof window !== 'undefined') {
-      const confirmed = window.confirm('Are you sure you want to sign out of LiveWell?');
-      if (confirmed && onLogout) {
-        onLogout();
-      }
-    } else {
-      Alert.alert(
-        'Sign Out',
-        'Are you sure you want to sign out of LiveWell?',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Sign Out', style: 'destructive', onPress: () => onLogout && onLogout() }
-        ]
-      );
-    }
+    Alert.alert(
+      'Sign Out',
+      'Are you sure you want to sign out of LiveWell?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Sign Out', style: 'destructive', onPress: () => onLogout && onLogout() }
+      ]
+    );
   };
 
   const homeWorkouts = [
@@ -837,7 +832,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     <ScrollView showsVerticalScrollIndicator={false}>
       <Text style={styles.sectionTitle}>Your Health Dashboard</Text>
       <Text style={styles.sectionDescription}>
-        Here's how you're doing with your health goals
+        Here&#39;s how you&#39;re doing with your health goals
       </Text>
 
       <View style={styles.statsContainer}>
@@ -911,7 +906,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
         onSelectTip={() => setActiveSection("health")}
       /> */}
 
-      <Text style={styles.sectionTitle}>Today's Activities</Text>
+      <Text style={styles.sectionTitle}>Today&#39;s Activities</Text>
       <Text style={styles.sectionDescription}>
         Join others in your community
       </Text>
@@ -1502,9 +1497,9 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
 
   const renderHelpContent = () => (
     <ScrollView showsVerticalScrollIndicator={false}>
-      <Text style={styles.sectionTitle}>We're Here to Help</Text>
+      <Text style={styles.sectionTitle}>We&#39;re Here to Help</Text>
       <Text style={styles.sectionDescription}>
-        If you need help or have questions, we're here for you
+        If you need help or have questions, we&#39;re here for you
       </Text>
       
       <View style={styles.helpContainer}>
@@ -1525,10 +1520,10 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
         </View>
         <Text style={styles.helpTitle}>Common Questions</Text>
         <Text style={styles.helpText}>
-          • How do I make text bigger? Use the "Text Size" buttons at the top{'\n\n'}
-          • How do I join activities? Tap "Activities" and choose what you like{'\n\n'}
+          • How do I make text bigger? Use the &quot;Text Size&quot; buttons at the top{'\n\n'}
+          • How do I join activities? Tap &quot;Activities&quot; and choose what you like{'\n\n'}
           • Is LiveWell free? Yes! Completely free for all seniors{'\n\n'}
-          • How do I sign out? Tap the red "Sign Out" button at the top
+          • How do I sign out? Tap the red &quot;Sign Out&quot; button at the top
         </Text>
       </View>
     </ScrollView>
@@ -1588,9 +1583,15 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       </View>
 
       <HamburgerMenu />
+
+      {/* Chatbot Floater Button */}
       <TouchableOpacity 
         style={styles.chatbotButton} 
-        onPress={() => alert('Chatbot coming soon!')}
+        onPress={() => {
+          setShowChatbot(false); // close if open, to reset
+          setTimeout(() => setShowChatbot(true), 10); // reopen after short delay to force remount
+        }}
+        activeOpacity={0.8}
       >
         <Image
           source={require('../assets/images/chatbot-avatar.png')}
@@ -1598,6 +1599,26 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
           resizeMode="cover"
         />
       </TouchableOpacity>
+
+      {/* Chatbot Modal */}
+      <Modal
+        visible={showChatbot}
+        animationType="slide"
+        onRequestClose={() => setShowChatbot(false)}
+        transparent={false}
+      >
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#F6F4F0' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', padding: 12, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#eee' }}>
+            <TouchableOpacity onPress={() => setShowChatbot(false)} style={{ padding: 8, marginRight: 8 }}>
+              <Text style={{ fontSize: 22, color: '#22c55e', fontWeight: 'bold' }}>Close</Text>
+            </TouchableOpacity>
+            <Text style={{ fontSize: 20, fontWeight: '700', color: '#1A1A1A' }}>Health Companion</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <ChatScreen key={user.email + '-' + showChatbot} email={user.email} passkey={user.passkey} fetchTrigger={showChatbot} />
+          </View>
+        </SafeAreaView>
+      </Modal>
 
     </SafeAreaView>
   );

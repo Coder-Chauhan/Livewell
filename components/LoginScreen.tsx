@@ -129,6 +129,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
               email: userData.emailAddress || email,
               name: userData.fullName || userData.name || email.split('@')[0],
               phoneNumber: userData.phoneNumber || '',
+              passkey: passkey,
               loginMethod: 'biometric',
               loginTime: new Date().toISOString(),
               frailtyScore: userData.frailtyScore || 3.2,
@@ -147,6 +148,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
             const userData = {
               email: email,
               name: email.split('@')[0].charAt(0).toUpperCase() + email.split('@')[0].slice(1),
+              passkey: passkey,
               loginMethod: 'biometric',
               loginTime: new Date().toISOString(),
               frailtyScore: 3.2,
@@ -234,22 +236,20 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
           email: data.user.emailAddress,
           phoneNumber: data.user.phoneNumber,
           id: data.user.id,
-          
+          passkey: passkey,
           // Include the profile data if available
           profile: data.user.profile,
-          
           // Add auth-related data
           token: data.token,
           loginMethod: 'passkey',
           loginTime: new Date().toISOString(),
-          
           // Add defaults for HomeScreen stats
           frailtyScore: data.user.profile?.frailtyLevel === 'low' ? 3.2 : 2.5,
           weeklyGoals: 5,
           completedGoals: 3,
           streakDays: 12,
           walkingTime: 45,
-  steps: 6200
+          steps: 6200
         };
 
         setTimeout(() => {
@@ -378,6 +378,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       email: email,
       name: name || email.split('@')[0].charAt(0).toUpperCase() + email.split('@')[0].slice(1),
       phoneNumber: phoneNumber,
+      passkey: passkey,
       loginMethod: 'new_account',
       loginTime: new Date().toISOString(),
       frailtyScore: 0,
@@ -870,7 +871,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                   </View>
                   <Text style={styles.biometricTitle}>Use Your Fingerprint</Text>
                   <Text style={styles.biometricDescription}>
-                    Quick and secure - just touch your device's fingerprint sensor
+                    Quick and secure - just touch your device&apos;s fingerprint sensor
                   </Text>
                   <TouchableOpacity
                     style={[styles.primaryButton, styles.fingerprintButton, isLoading && styles.disabledButton]}
@@ -1004,7 +1005,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                   <View>
                     <Text style={styles.sectionTitle}>Account Created!</Text>
                     <Text style={styles.description}>
-                      Great! Now let's set up secure biometric sign-in so you never have to remember passwords.
+                      Great! Now let&apos;s set up secure biometric sign-in so you never have to remember passwords.
                     </Text>
 
                     <View style={styles.setupContainer}>
