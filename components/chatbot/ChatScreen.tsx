@@ -1,9 +1,34 @@
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import TextSizeSelector, { TextSize } from './TextSizeSelector';
+
+const INTENT_KEYWORDS: { [intent: string]: string[] } = {
+  diet: ['diet', 'food', 'nutrition', 'eat', 'meal', 'calorie', 'vegetable', 'fruit'],
+  exercise: ['exercise', 'workout', 'walk', 'run', 'yoga', 'stretch', 'fitness', 'activity'],
+  medication: ['medication', 'medicine', 'pill', 'tablet', 'dose', 'prescription', 'drug'],
+  symptoms: ['symptom', 'pain', 'dizzy', 'headache', 'fever', 'cough', 'sick', 'illness', 'concern'],
+  sleep: ['sleep', 'insomnia', 'nap', 'rest', 'tired', 'awake', 'bedtime'],
+  mental: ['stress', 'anxiety', 'depression', 'mood', 'mental', 'worry', 'sad', 'happy'],
+  hydration: ['water', 'drink', 'hydration', 'thirst', 'fluid'],
+  general: ['health', 'wellness', 'doctor', 'nurse', 'appointment', 'checkup', 'help', 'support'],
+};
+
+function detectIntent(text: string): string {
+  const lower = text.toLowerCase();
+  for (const [intent, keywords] of Object.entries(INTENT_KEYWORDS)) {
+    for (const word of keywords) {
+      if (lower.includes(word)) {
+        return intent;
+      }
+    }
+  }
+  return 'general';
+}
+
+// Conversation intent map (in-memory for now)
+const conversationIntentMap: { [convId: string]: string } = {};
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -154,17 +179,28 @@ export default function ChatScreen({ email, passkey, fetchTrigger }: ChatScreenP
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState<string>('');
-  const [textSize, setTextSize] = useState<TextSize>('medium');
   const scrollViewRef = useRef<ScrollView>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [selectingConversation, setSelectingConversation] = useState(false);
   const [conversationChoices, setConversationChoices] = useState<any[] | null>(null);
-  // Back handler for selection screen
-  const handleBackToLogin = () => {
-    setSelectingConversation(false);
-    setConversationChoices(null);
-    setConversationId(null);
-    setMessages([]);
+
+  // Delete conversation API (moved inside component to access state/props)
+  const deleteConversation = async (convId: string) => {
+    if (!convId || !email || !passkey) return;
+    try {
+      await fetch(`https://mws-apim-test-01.azure-api.net/v1/conversations/${convId}/delete`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Ocp-Apim-Subscription-Key': SUBSCRIPTION_KEY,
+        },
+        body: JSON.stringify({ emailAddress: email, passkey }),
+      });
+      // Remove from local list
+      setConversationChoices((prev) => prev ? prev.filter((c: any) => (c.id || c._id || c.conversationId) !== convId) : prev);
+    } catch (e) {
+      console.log('Delete conversation error', e);
+    }
   };
   // Azure API endpoints / config
   const BASE_URL = 'https://mws-apim-test-01.azure-api.net/v1/conversations';
@@ -258,6 +294,9 @@ export default function ChatScreen({ email, passkey, fetchTrigger }: ChatScreenP
 
   // Send follow-up message in existing conversation
   const sendFollowUpMessage = async (convId: string, messageText: string, emailAddress: string, pass: string) => {
+    // Detect and store intent for this conversation
+    const intent = detectIntent(messageText);
+    conversationIntentMap[convId] = intent;
     const res = await fetch(`${BASE_URL}/${convId}/messages`, {
       method: 'POST',
       headers: {
@@ -293,10 +332,6 @@ export default function ChatScreen({ email, passkey, fetchTrigger }: ChatScreenP
   useEffect(() => {
     (async () => {
       try {
-        const saved = await AsyncStorage.getItem('textSize');
-        if (saved === 'small' || saved === 'medium' || saved === 'large') {
-          setTextSize(saved);
-        }
       } catch {}
     })();
   }, []);
@@ -331,19 +366,8 @@ export default function ChatScreen({ email, passkey, fetchTrigger }: ChatScreenP
   };
 
   // Save text size to AsyncStorage
-  const handleTextSizeChange = async (size: TextSize) => {
-    setTextSize(size);
-    try {
-      await AsyncStorage.setItem('textSize', size);
-    } catch {}
-  };
 
   // Limit max font size for better fit
-  const FONT_SIZES = {
-    small: 16,
-    medium: 22,
-    large: 24, // slightly smaller for large
-  };
 
   const sendMessage = async () => {
     console.log('[sendMessage] input:', input, 'email:', email, 'passkey:', passkey, 'conversationId:', conversationId);
@@ -424,36 +448,55 @@ export default function ChatScreen({ email, passkey, fetchTrigger }: ChatScreenP
             <Text style={{ fontSize: 26, fontWeight: '700', color: COLORS.header, flexShrink:1 }}>Select a Conversation</Text>
           </View>
           <ScrollView style={{ flex:1 }} contentContainerStyle={{ paddingBottom: (insets.bottom || 16) + 120 }} showsVerticalScrollIndicator={false}>
-            {conversationChoices.map((c:any, idx:number) => {
-              const title = c.title || `Conversation ${idx+1}`;
-              const updated = c.updatedAt || c.createdAt;
-              return (
-                <TouchableOpacity
-                  key={c.id || c._id || idx}
-                  style={{ backgroundColor:'#fff', padding:14, borderRadius:12, marginBottom:12, borderWidth:1, borderColor:COLORS.border }}
-                  onPress={async () => {
-                    const convId = c.id || c._id || c.conversationId;
-                    if (!convId) return;
-                    setInitializing(true);
-                    setSelectingConversation(false);
-                    setConversationId(convId);
-                    await AsyncStorage.setItem('conversationId', convId.toString());
-                    const detail = await fetchSpecificConversation(convId, email, passkey);
-                    const msgs = mapApiMessages(detail?.messages || []);
-                    if (msgs.length) {
-                      setMessages(msgs);
-                      await AsyncStorage.setItem('messages', JSON.stringify(msgs));
-                    } else {
-                      setMessages([{ from: 'bot', text: 'Conversation is empty. Say something to begin.' }]);
-                    }
-                    setInitializing(false);
-                  }}
-                >
-                  <Text style={{ fontSize:18, fontWeight:'600', color: COLORS.text }}>{title}</Text>
-                  {updated && <Text style={{ fontSize:12, color:'#777', marginTop:4 }}>{new Date(updated).toLocaleString()}</Text>}
-                </TouchableOpacity>
-              );
-            })}
+              {conversationChoices.map((c:any, idx:number) => {
+                const title = c.title || `Conversation ${idx+1}`;
+                const updated = c.updatedAt || c.createdAt;
+                const convId = c.id || c._id || c.conversationId || '';
+                const intent = conversationIntentMap[convId] || 'general';
+                return (
+                  <View key={convId || idx} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor:'#fff', padding:14, borderRadius:12, marginBottom:12, borderWidth:1, borderColor:COLORS.border }}>
+                    <TouchableOpacity
+                      style={{ flex: 1 }}
+                      onPress={async () => {
+                        if (!convId) return;
+                        setInitializing(true);
+                        setSelectingConversation(false);
+                        setConversationId(convId);
+                        await AsyncStorage.setItem('conversationId', convId.toString());
+                        const detail = await fetchSpecificConversation(convId, email, passkey);
+                        const msgs = mapApiMessages(detail?.messages || []);
+                        if (msgs.length) {
+                          setMessages(msgs);
+                          await AsyncStorage.setItem('messages', JSON.stringify(msgs));
+                        } else {
+                          setMessages([{ from: 'bot', text: 'Conversation is empty. Say something to begin.' }]);
+                        }
+                        setInitializing(false);
+                      }}
+                    >
+                      <Text style={{ fontSize:18, fontWeight:'600', color: COLORS.text }}>{title}</Text>
+                      <Text style={{ fontSize:13, color:'#22c55e', fontWeight:'700', marginTop:2, marginBottom:2 }}>{intent.charAt(0).toUpperCase() + intent.slice(1)}</Text>
+                      {updated && <Text style={{ fontSize:12, color:'#777', marginTop:2 }}>{new Date(updated).toLocaleString()}</Text>}
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => {
+                        Alert.alert(
+                          'Delete Conversation',
+                          'Are you sure you want to delete this conversation? This action cannot be undone.',
+                          [
+                            { text: 'Cancel', style: 'cancel' },
+                            { text: 'Delete', style: 'destructive', onPress: () => deleteConversation(convId) },
+                          ]
+                        );
+                      }}
+                      style={{ marginLeft: 12, padding: 6 }}
+                      accessibilityLabel="Delete conversation"
+                    >
+                      <Ionicons name="trash" size={22} color="#e11d48" />
+                    </TouchableOpacity>
+                  </View>
+                );
+              })}
             {conversationChoices.length === 0 && (
               <Text style={{ color: COLORS.text, opacity:0.75 }}>No previous conversations. Start a new one.</Text>
             )}
@@ -508,7 +551,6 @@ export default function ChatScreen({ email, passkey, fetchTrigger }: ChatScreenP
                   <Text style={{ color:'#fff', fontWeight:'600' }}>Conversations</Text>
                 </TouchableOpacity>
               )}
-              <TextSizeSelector value={textSize} onChange={handleTextSizeChange} />
               <TouchableOpacity
                 style={{
                   backgroundColor: COLORS.secondary,
@@ -545,7 +587,7 @@ export default function ChatScreen({ email, passkey, fetchTrigger }: ChatScreenP
                           { borderWidth: 2, borderColor: COLORS.border },
                         ]}
                       >
-                        <Text style={[styles.bubbleText, { fontSize: FONT_SIZES[textSize], lineHeight: FONT_SIZES[textSize] + 8 }]}> 
+                        <Text style={[styles.bubbleText]}> 
                           {msg.text.slice(0, 180)}...
                         </Text>
                         <TouchableOpacity
@@ -569,7 +611,7 @@ export default function ChatScreen({ email, passkey, fetchTrigger }: ChatScreenP
                           { borderWidth: 2, borderColor: COLORS.border },
                         ]}
                       >
-                        <Text style={[styles.bubbleText, { fontSize: FONT_SIZES[textSize], lineHeight: FONT_SIZES[textSize] + 8 }]}>{msg.text}</Text>
+                        <Text style={[styles.bubbleText]}>{msg.text}</Text>
                         <TouchableOpacity
                           onPress={() => {
                             setMessages(prev => prev.map((m, i) => i === idx ? { ...m, expanded: false } : m));
@@ -595,24 +637,23 @@ export default function ChatScreen({ email, passkey, fetchTrigger }: ChatScreenP
                     <Text style={[
                       styles.bubbleText,
                       {
-                        fontSize: FONT_SIZES[textSize],
-                        lineHeight: FONT_SIZES[textSize] + 8,
+                        // Use default font size
                         maxWidth: '100%',
                       },
                     ]}>{msg.text}</Text>
                   </View>
                 );
               })}
-    {(loading || initializing) && (
-        <View style={{ alignItems: 'center', marginVertical: 12 }}>
-      <Text style={{ color: COLORS.primary, fontSize: 18 }}>{initializing ? 'Loading conversation...' : 'Loading...'}</Text>
-        </View>
-      )}
+              {initializing && (
+                <View style={{ alignItems: 'center', marginVertical: 12 }}>
+                  <Text style={{ color: COLORS.primary, fontSize: 18 }}>Loading conversation...</Text>
+                </View>
+              )}
             </ScrollView>
           </View>
           <View style={[styles.inputRow, { marginBottom: Platform.OS === 'ios' ? 8 + (60) : 8 }]}> 
             <TextInput
-              style={[styles.input, { fontSize: FONT_SIZES[textSize], color: COLORS.text }]}
+              style={[styles.input, { color: COLORS.text }]}
               value={input}
               onChangeText={setInput}
               placeholder="Type your message..."
