@@ -730,11 +730,11 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     },
     chatbotButton: {
     position: 'absolute',
-    bottom: 20,
+    bottom: 5,
     left: '50%',
-    marginLeft: -50, // half of the button width to center it
-    width: 100,
-    height: 100,
+    marginLeft: -35, // half of the button width to center it
+    width: 70,
+    height: 70,
     borderRadius: 30,
     backgroundColor: '#3b82f6',
     justifyContent: 'center',
@@ -746,8 +746,8 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     elevation: 5,
   },
   chatbotAvatar: {
-    width: 80,
-    height: 80,
+    width: 50,
+    height: 50,
     borderRadius: 20,
   },
 });
