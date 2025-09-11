@@ -916,7 +916,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
         onSelectTip={() => setActiveSection("health")}
       /> */}
 
-      <Text style={styles.sectionTitle}>Today&#39;s Activities</Text>
+      <Text style={[styles.sectionTitle, {marginTop:20}]}>Today&#39;s Activities</Text>
       <Text style={styles.sectionDescription}>
         Join others in your community
       </Text>

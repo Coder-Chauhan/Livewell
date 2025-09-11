@@ -1086,7 +1086,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   startButton: {
-    backgroundColor: "#22c55e",
+    backgroundColor: "#3b82f6",
   },
   videoButton: {
     backgroundColor: "#ef4444",
