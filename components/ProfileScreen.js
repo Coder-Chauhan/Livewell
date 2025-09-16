@@ -1,5 +1,5 @@
 // screens/ProfileScreen.js
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   Alert,
   Dimensions,
@@ -36,7 +36,7 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
   });
 
   const API_BASE_URL = 'https://mws-apim-test-01.azure-api.net/v1';
-  const subscriptionKey = process.env.EXPO_PUBLIC_APIM_KEY;
+  const subscriptionKey = process.env.EXPO_PUBLIC_APIM_KEY || '8d7144a492ab484b982f92b12525ec6f';
 
   const updateProfileAPI = async (profileData) => {
     const response = await fetch(`${API_BASE_URL}/user/profile/update`, {
@@ -56,12 +56,10 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
     return response.json();
   };
 
-  console.log(user)
-
-  const getFontSize = (baseSize) => {
+  const getFontSize = useCallback((baseSize) => {
     const multiplier = fontSize === 'extra-large' ? 1.4 : fontSize === 'large' ? 1.2 : 1;
     return baseSize * multiplier;
-  };
+  }, [fontSize]);
 
   const handleSave = async () => {
     if (!editedProfile.name.trim() || !editedProfile.email.trim()) {
@@ -74,7 +72,6 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
     }
 
     try {
-      // NOTE: if your backend expects profileV2 or fullName/emailAddress change here
       const payload = {
         emailAddress: editedProfile.email,
         passkey: user.passkey || user.password || 'mySecurePass123',
@@ -83,13 +80,19 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
 
       await updateProfileAPI(payload);
 
-      if (onUpdateUser) onUpdateUser({ ...user, ...editedProfile });
+      // Update the user object with the new profile data
+      const updatedUser = { ...user, ...editedProfile };
+      
+      if (onUpdateUser) {
+        onUpdateUser(updatedUser);
+      }
 
       setIsEditing(false);
       Platform.OS === 'web'
         ? window.alert('Your profile has been updated!')
         : Alert.alert('Success', 'Your profile has been updated!');
     } catch (err) {
+      console.error('Profile update error:', err);
       Platform.OS === 'web'
         ? window.alert('Update failed: ' + err.message)
         : Alert.alert('Update Failed', err.message);
@@ -154,14 +157,27 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
   const personalizedTips = generatePersonalizedTips();
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#f8f9fa' }}>
+    <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.headerRow}>
-        <Text style={styles.headerTitle}>My Profile</Text>
+        <Text style={[styles.headerTitle, { fontSize: getFontSize(20) }]}>My Profile</Text>
+        {/* Only show Edit button in header when NOT editing */}
+        {!isEditing && (
+          <TouchableOpacity 
+            style={styles.editButton} 
+            onPress={() => setIsEditing(true)}
+          >
+            <Text style={styles.editButtonText}>Edit</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
-      <ScrollView style={{ padding: 20 }} showsVerticalScrollIndicator={false}>
-         <Text style={[styles.sectionDescription, { fontSize: getFontSize(14) }]}>
+      <ScrollView 
+        style={styles.scrollContainer} 
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: isEditing ? 100 : 20 }}
+      >
+        <Text style={[styles.sectionDescription, { fontSize: getFontSize(14) }]}>
           {isEditing ? 'Update your personal information' : 'Manage your account and health information'}
         </Text>
 
@@ -173,83 +189,123 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
             </Text>
           </View>
 
-          <Text style={styles.avoidTitle}>{user.name || 'User'}</Text>
-          <Text style={styles.avoidDescription}>{user.email}</Text>
-
-          {!isEditing ? (
-            <TouchableOpacity style={[styles.joinButton, { marginTop: 16 }]} onPress={() => setIsEditing(true)}>
-              <Text style={styles.joinButtonText}>Edit Profile</Text>
-            </TouchableOpacity>
-          ) : (
-            <View style={[styles.rowSpace, { marginTop: 16 }]}>
-              <TouchableOpacity style={[styles.joinButton, styles.cancelBtn]} onPress={handleCancel}>
-                <Text style={styles.joinButtonText}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={[styles.joinButton, styles.saveBtn]} onPress={handleSave}>
-                <Text style={styles.joinButtonText}>Save</Text>
-              </TouchableOpacity>
-            </View>
-          )}
+          <Text style={[styles.avoidTitle, { fontSize: getFontSize(20) }]}>
+            {user.name || 'User'}
+          </Text>
+          <Text style={[styles.avoidDescription, { fontSize: getFontSize(14) }]}>
+            {user.email}
+          </Text>
         </View>
 
         {/* Personal Information */}
         <View style={styles.eventCard}>
-          <Text style={styles.eventTitle}>Personal Information</Text>
+          <Text style={[styles.eventTitle, { fontSize: getFontSize(16) }]}>
+            Personal Information
+          </Text>
 
           {isEditing ? (
             <View>
               <View style={styles.inputContainer}>
-                <Text style={styles.inputLabel}>Full Name *</Text>
-                <TextInput style={styles.textInput} value={editedProfile.name} onChangeText={(t) => setEditedProfile(p => ({...p, name: t}))} placeholder="Enter your full name" />
+                <Text style={[styles.inputLabel, { fontSize: getFontSize(14) }]}>Full Name *</Text>
+                <TextInput 
+                  style={[styles.textInput, { fontSize: getFontSize(14) }]} 
+                  value={editedProfile.name} 
+                  onChangeText={(t) => setEditedProfile(p => ({...p, name: t}))} 
+                  placeholder="Enter your full name" 
+                />
               </View>
 
               <View style={styles.inputContainer}>
-                <Text style={styles.inputLabel}>Email Address *</Text>
-                <TextInput style={styles.textInput} value={editedProfile.email} onChangeText={(t) => setEditedProfile(p => ({...p, email: t}))} placeholder="Enter your email" keyboardType="email-address" />
+                <Text style={[styles.inputLabel, { fontSize: getFontSize(14) }]}>Email Address *</Text>
+                <TextInput 
+                  style={[styles.textInput, { fontSize: getFontSize(14) }]} 
+                  value={editedProfile.email} 
+                  onChangeText={(t) => setEditedProfile(p => ({...p, email: t}))} 
+                  placeholder="Enter your email" 
+                  keyboardType="email-address" 
+                />
               </View>
 
               <View style={styles.inputContainer}>
-                <Text style={styles.inputLabel}>Phone Number</Text>
-                <TextInput style={styles.textInput} value={editedProfile.phoneNumber} onChangeText={(t) => setEditedProfile(p => ({...p, phoneNumber: t}))} placeholder="Enter your phone number" keyboardType="phone-pad" />
+                <Text style={[styles.inputLabel, { fontSize: getFontSize(14) }]}>Phone Number</Text>
+                <TextInput 
+                  style={[styles.textInput, { fontSize: getFontSize(14) }]} 
+                  value={editedProfile.phoneNumber} 
+                  onChangeText={(t) => setEditedProfile(p => ({...p, phoneNumber: t}))} 
+                  placeholder="Enter your phone number" 
+                  keyboardType="phone-pad" 
+                />
               </View>
 
               <View style={styles.flexRow}>
-                <View style={[styles.inputContainer, { flex: 1 }]}>
-                  <Text style={styles.inputLabel}>Age</Text>
-                  <TextInput style={styles.textInput} value={editedProfile.age?.toString()} onChangeText={(t) => setEditedProfile(p => ({...p, age: t}))} placeholder="Age" keyboardType="numeric" />
+                <View style={[styles.inputContainer, { flex: 1, marginRight: 8 }]}>
+                  <Text style={[styles.inputLabel, { fontSize: getFontSize(14) }]}>Age</Text>
+                  <TextInput 
+                    style={[styles.textInput, { fontSize: getFontSize(14) }]} 
+                    value={editedProfile.age?.toString()} 
+                    onChangeText={(t) => setEditedProfile(p => ({...p, age: t}))} 
+                    placeholder="Age" 
+                    keyboardType="numeric" 
+                  />
                 </View>
 
-                <View style={[styles.inputContainer, { flex: 1 }]}>
-                  <Text style={styles.inputLabel}>Height (cm)</Text>
-                  <TextInput style={styles.textInput} value={editedProfile.height?.toString()} onChangeText={(t) => setEditedProfile(p => ({...p, height: t}))} placeholder="Height" keyboardType="numeric" />
+                <View style={[styles.inputContainer, { flex: 1, marginHorizontal: 4 }]}>
+                  <Text style={[styles.inputLabel, { fontSize: getFontSize(14) }]}>Height (cm)</Text>
+                  <TextInput 
+                    style={[styles.textInput, { fontSize: getFontSize(14) }]} 
+                    value={editedProfile.height?.toString()} 
+                    onChangeText={(t) => setEditedProfile(p => ({...p, height: t}))} 
+                    placeholder="Height" 
+                    keyboardType="numeric" 
+                  />
                 </View>
 
-                <View style={[styles.inputContainer, { flex: 1 }]}>
-                  <Text style={styles.inputLabel}>Weight (kg)</Text>
-                  <TextInput style={styles.textInput} value={editedProfile.weight?.toString()} onChangeText={(t) => setEditedProfile(p => ({...p, weight: t}))} placeholder="Weight" keyboardType="numeric" />
+                <View style={[styles.inputContainer, { flex: 1, marginLeft: 8 }]}>
+                  <Text style={[styles.inputLabel, { fontSize: getFontSize(14) }]}>Weight (kg)</Text>
+                  <TextInput 
+                    style={[styles.textInput, { fontSize: getFontSize(14) }]} 
+                    value={editedProfile.weight?.toString()} 
+                    onChangeText={(t) => setEditedProfile(p => ({...p, weight: t}))} 
+                    placeholder="Weight" 
+                    keyboardType="numeric" 
+                  />
                 </View>
               </View>
             </View>
           ) : (
             <View style={styles.eventDetails}>
-              <Text style={styles.eventDetail}>👤 Name: {user.name || 'Not provided'}</Text>
-              <Text style={styles.eventDetail}>📧 Email: {user.email}</Text>
-              <Text style={styles.eventDetail}>📱 Phone: {user.phoneNumber || 'Not provided'}</Text>
-              <Text style={styles.eventDetail}>🎂 Age: {user.age || 'Not provided'}</Text>
-              <Text style={styles.eventDetail}>📏 Height: {user.height ? `${user.height} cm` : 'Not provided'}</Text>
-              <Text style={styles.eventDetail}>⚖️ Weight: {user.weight ? `${user.weight} kg` : 'Not provided'}</Text>
+              <Text style={[styles.eventDetail, { fontSize: getFontSize(14) }]}>
+                👤 Name: {user.name || 'Not provided'}
+              </Text>
+              <Text style={[styles.eventDetail, { fontSize: getFontSize(14) }]}>
+                📧 Email: {user.email}
+              </Text>
+              <Text style={[styles.eventDetail, { fontSize: getFontSize(14) }]}>
+                📱 Phone: {user.phoneNumber || 'Not provided'}
+              </Text>
+              <Text style={[styles.eventDetail, { fontSize: getFontSize(14) }]}>
+                🎂 Age: {user.age || 'Not provided'}
+              </Text>
+              <Text style={[styles.eventDetail, { fontSize: getFontSize(14) }]}>
+                📏 Height: {user.height ? `${user.height} cm` : 'Not provided'}
+              </Text>
+              <Text style={[styles.eventDetail, { fontSize: getFontSize(14) }]}>
+                ⚖️ Weight: {user.weight ? `${user.weight} kg` : 'Not provided'}
+              </Text>
             </View>
           )}
         </View>
 
         {/* Health Information */}
         <View style={styles.eventCard}>
-          <Text style={styles.eventTitle}>Health Information</Text>
+          <Text style={[styles.eventTitle, { fontSize: getFontSize(16) }]}>
+            Health Information
+          </Text>
 
           {isEditing ? (
             <View>
               <View style={styles.inputContainer}>
-                <Text style={styles.inputLabel}>Exercise Level</Text>
+                <Text style={[styles.inputLabel, { fontSize: getFontSize(14) }]}>Exercise Level</Text>
                 <View style={styles.wrapRow}>
                   {['sedentary', 'light', 'moderate', 'active'].map((level) => (
                     <TouchableOpacity
@@ -257,7 +313,11 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
                       style={[styles.optionButton, editedProfile.exerciseLevel === level && styles.optionButtonActive]}
                       onPress={() => setEditedProfile(p => ({...p, exerciseLevel: level}))}
                     >
-                      <Text style={[styles.optionButtonText, editedProfile.exerciseLevel === level && styles.optionButtonTextActive]}>
+                      <Text style={[
+                        styles.optionButtonText, 
+                        { fontSize: getFontSize(12) },
+                        editedProfile.exerciseLevel === level && styles.optionButtonTextActive
+                      ]}>
                         {level.charAt(0).toUpperCase() + level.slice(1)}
                       </Text>
                     </TouchableOpacity>
@@ -266,7 +326,7 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
               </View>
 
               <View style={styles.inputContainer}>
-                <Text style={styles.inputLabel}>Medical Conditions</Text>
+                <Text style={[styles.inputLabel, { fontSize: getFontSize(14) }]}>Medical Conditions</Text>
                 <View style={styles.wrapRow}>
                   {['diabetes', 'arthritis', 'osteoporosis', 'heart_disease', 'hypertension', 'none'].map((condition) => {
                     const checked = editedProfile.medicalConditions.includes(condition);
@@ -276,7 +336,11 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
                         style={[styles.checkboxOption, checked && styles.checkboxOptionActive]}
                         onPress={() => updateArrayField('medicalConditions', condition, !checked)}
                       >
-                        <Text style={[styles.checkboxOptionText, checked && styles.checkboxOptionTextActive]}>
+                        <Text style={[
+                          styles.checkboxOptionText, 
+                          { fontSize: getFontSize(12) },
+                          checked && styles.checkboxOptionTextActive
+                        ]}>
                           {condition.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase())}
                         </Text>
                       </TouchableOpacity>
@@ -286,7 +350,7 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
               </View>
 
               <View style={styles.inputContainer}>
-                <Text style={styles.inputLabel}>Fall History</Text>
+                <Text style={[styles.inputLabel, { fontSize: getFontSize(14) }]}>Fall History</Text>
                 <View style={styles.wrapRow}>
                   {['no', 'yes'].map((option) => (
                     <TouchableOpacity
@@ -294,7 +358,11 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
                       style={[styles.optionButton, editedProfile.fallHistory === option && styles.optionButtonActive]}
                       onPress={() => setEditedProfile(p => ({...p, fallHistory: option}))}
                     >
-                      <Text style={[styles.optionButtonText, editedProfile.fallHistory === option && styles.optionButtonTextActive]}>
+                      <Text style={[
+                        styles.optionButtonText, 
+                        { fontSize: getFontSize(12) },
+                        editedProfile.fallHistory === option && styles.optionButtonTextActive
+                      ]}>
                         {option === 'no' ? 'No Falls' : 'Had Falls'}
                       </Text>
                     </TouchableOpacity>
@@ -303,7 +371,7 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
               </View>
 
               <View style={styles.inputContainer}>
-                <Text style={styles.inputLabel}>Mobility Aids</Text>
+                <Text style={[styles.inputLabel, { fontSize: getFontSize(14) }]}>Mobility Aids</Text>
                 <View style={styles.wrapRow}>
                   {['none', 'cane', 'walker', 'wheelchair'].map((aid) => {
                     const checked = editedProfile.mobilityAids.includes(aid);
@@ -313,7 +381,11 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
                         style={[styles.checkboxOption, checked && styles.checkboxOptionActive]}
                         onPress={() => updateArrayField('mobilityAids', aid, !checked)}
                       >
-                        <Text style={[styles.checkboxOptionText, checked && styles.checkboxOptionTextActive]}>
+                        <Text style={[
+                          styles.checkboxOptionText, 
+                          { fontSize: getFontSize(12) },
+                          checked && styles.checkboxOptionTextActive
+                        ]}>
                           {aid.charAt(0).toUpperCase() + aid.slice(1)}
                         </Text>
                       </TouchableOpacity>
@@ -321,22 +393,72 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
                   })}
                 </View>
               </View>
+
+              <View style={styles.inputContainer}>
+                <Text style={[styles.inputLabel, { fontSize: getFontSize(14) }]}>Emergency Contact Name</Text>
+                <TextInput 
+                  style={[styles.textInput, { fontSize: getFontSize(14) }]} 
+                  value={editedProfile.emergencyContact.name} 
+                  onChangeText={(t) => setEditedProfile(p => ({
+                    ...p, 
+                    emergencyContact: { ...p.emergencyContact, name: t }
+                  }))} 
+                  placeholder="Enter emergency contact name" 
+                />
+              </View>
+
+              <View style={styles.inputContainer}>
+                <Text style={[styles.inputLabel, { fontSize: getFontSize(14) }]}>Emergency Contact Phone</Text>
+                <TextInput 
+                  style={[styles.textInput, { fontSize: getFontSize(14) }]} 
+                  value={editedProfile.emergencyContact.phone} 
+                  onChangeText={(t) => setEditedProfile(p => ({
+                    ...p, 
+                    emergencyContact: { ...p.emergencyContact, phone: t }
+                  }))} 
+                  placeholder="Enter emergency contact phone" 
+                  keyboardType="phone-pad"
+                />
+              </View>
             </View>
           ) : (
             <View style={styles.eventDetails}>
-              <Text style={styles.eventDetail}>💪 Exercise Level: {user.exerciseLevel ? user.exerciseLevel.charAt(0).toUpperCase() + user.exerciseLevel.slice(1) : 'Not specified'}</Text>
-              <Text style={styles.eventDetail}>🏥 Medical Conditions: {user.medicalConditions && user.medicalConditions.length > 0 ? user.medicalConditions.join(', ').replace(/\b\w/g, (l) => l.toUpperCase()) : 'None reported'}</Text>
-              <Text style={styles.eventDetail}>⚠️ Fall History: {user.fallHistory === 'yes' ? 'Has experienced falls' : 'No recent falls'}</Text>
-              <Text style={styles.eventDetail}>🦯 Mobility Aids: {user.mobilityAids && user.mobilityAids.length > 0 ? user.mobilityAids.join(', ').replace(/\b\w/g, (l) => l.toUpperCase()) : 'None used'}</Text>
+              <Text style={[styles.eventDetail, { fontSize: getFontSize(14) }]}>
+                💪 Exercise Level: {user.exerciseLevel ? user.exerciseLevel.charAt(0).toUpperCase() + user.exerciseLevel.slice(1) : 'Not specified'}
+              </Text>
+              <Text style={[styles.eventDetail, { fontSize: getFontSize(14) }]}>
+                🏥 Medical Conditions: {user.medicalConditions && user.medicalConditions.length > 0 ? user.medicalConditions.join(', ').replace(/\b\w/g, (l) => l.toUpperCase()) : 'None reported'}
+              </Text>
+              <Text style={[styles.eventDetail, { fontSize: getFontSize(14) }]}>
+                ⚠️ Fall History: {user.fallHistory === 'yes' ? 'Has experienced falls' : 'No recent falls'}
+              </Text>
+              <Text style={[styles.eventDetail, { fontSize: getFontSize(14) }]}>
+                🦯 Mobility Aids: {user.mobilityAids && user.mobilityAids.length > 0 ? user.mobilityAids.join(', ').replace(/\b\w/g, (l) => l.toUpperCase()) : 'None used'}
+              </Text>
             </View>
           )}
         </View>
 
-        {/* Personalized Health Tips */}
+        {/* Emergency Contact - Show in both modes */}
+        <View style={styles.eventCard}>
+          <Text style={[styles.eventTitle, { fontSize: getFontSize(16) }]}>Emergency Contact</Text>
+          <View style={styles.eventDetails}>
+            <Text style={[styles.eventDetail, { fontSize: getFontSize(14) }]}>
+              👨‍⚕️ Emergency Contact: {user.emergencyContact?.name || 'Not provided'}
+            </Text>
+            <Text style={[styles.eventDetail, { fontSize: getFontSize(14) }]}>
+              📞 Emergency Phone: {user.emergencyContact?.phone || 'Not provided'}
+            </Text>
+          </View>
+        </View>
+
+        {/* Personalized Health Tips - Only show when not editing */}
         {!isEditing && personalizedTips.length > 0 && (
           <View style={styles.eventCard}>
-            <Text style={styles.eventTitle}>Your Personalized Health Tips</Text>
-            <Text style={[styles.avoidDescription, { marginBottom: 16, textAlign: 'center' }]}>
+            <Text style={[styles.eventTitle, { fontSize: getFontSize(16) }]}>
+              Your Personalized Health Tips
+            </Text>
+            <Text style={[styles.avoidDescription, { marginBottom: 16, textAlign: 'center', fontSize: getFontSize(14) }]}>
               Based on your profile, here are specific recommendations to help maintain your health and independence
             </Text>
 
@@ -349,7 +471,9 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
                       {tip.category}
                       {tip.priority === 'high' && <Text style={{ color: '#ef4444' }}> (Priority)</Text>}
                     </Text>
-                    <Text style={styles.avoidDescription}>{tip.tip}</Text>
+                    <Text style={[styles.avoidDescription, { fontSize: getFontSize(14) }]}>
+                      {tip.tip}
+                    </Text>
                   </View>
                 </View>
               </View>
@@ -357,115 +481,374 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
           </View>
         )}
 
-        {/* Emergency Contact */}
-        {!isEditing && (
-          <View style={styles.eventCard}>
-            <Text style={styles.eventTitle}>Emergency Contact</Text>
-            <View style={styles.eventDetails}>
-              <Text style={styles.eventDetail}>👨‍⚕️ Emergency Contact: {user.emergencyContact?.name || 'Not provided'}</Text>
-              <Text style={styles.eventDetail}>📞 Emergency Phone: {user.emergencyContact?.phone || 'Not provided'}</Text>
-            </View>
-          </View>
-        )}
-
-        {/* Account Progress */}
+        {/* Account Progress - Only show when not editing */}
         {!isEditing && (
           <>
-            <Text style={styles.sectionTitle}>Your Progress</Text>
+            <Text style={[styles.sectionTitle, { fontSize: getFontSize(18) }]}>Your Progress</Text>
             <View style={styles.statsContainer}>
               <View style={styles.statCard}>
-                <View style={[styles.statIcon, { backgroundColor: '#22c55e20' }]}><Text style={styles.statIconEmoji}>⭐</Text></View>
-                <Text style={styles.statNumber}>{user.frailtyScore ?? 0}</Text>
-                <Text style={styles.statLabel}>Wellness Score</Text>
+                <View style={[styles.statIcon, { backgroundColor: '#22c55e20' }]}>
+                  <Text style={styles.statIconEmoji}>⭐</Text>
+                </View>
+                <Text style={[styles.statNumber, { fontSize: getFontSize(18) }]}>
+                  {user.frailtyScore ?? 0}
+                </Text>
+                <Text style={[styles.statLabel, { fontSize: getFontSize(12) }]}>Wellness Score</Text>
               </View>
 
               <View style={styles.statCard}>
-                <View style={[styles.statIcon, { backgroundColor: '#3b82f620' }]}><Text style={styles.statIconEmoji}>🎯</Text></View>
-                <Text style={styles.statNumber}>{user.completedGoals ?? 0}/{user.weeklyGoals ?? 0}</Text>
-                <Text style={styles.statLabel}>Weekly Goals</Text>
+                <View style={[styles.statIcon, { backgroundColor: '#3b82f620' }]}>
+                  <Text style={styles.statIconEmoji}>🎯</Text>
+                </View>
+                <Text style={[styles.statNumber, { fontSize: getFontSize(18) }]}>
+                  {user.completedGoals ?? 0}/{user.weeklyGoals ?? 0}
+                </Text>
+                <Text style={[styles.statLabel, { fontSize: getFontSize(12) }]}>Weekly Goals</Text>
               </View>
 
               <View style={styles.statCard}>
-                <View style={[styles.statIcon, { backgroundColor: '#f59e0b20' }]}><Text style={styles.statIconEmoji}>🔥</Text></View>
-                <Text style={styles.statNumber}>{user.streakDays ?? 0}</Text>
-                <Text style={styles.statLabel}>Day Streak</Text>
+                <View style={[styles.statIcon, { backgroundColor: '#f59e0b20' }]}>
+                  <Text style={styles.statIconEmoji}>🔥</Text>
+                </View>
+                <Text style={[styles.statNumber, { fontSize: getFontSize(18) }]}>
+                  {user.streakDays ?? 0}
+                </Text>
+                <Text style={[styles.statLabel, { fontSize: getFontSize(12) }]}>Day Streak</Text>
               </View>
             </View>
           </>
         )}
 
-        {/* Help Section */}
+        {/* Help Section - Only show when not editing */}
         {!isEditing && (
           <View style={styles.helpContainer}>
-            <View style={styles.helpIcon}><Text style={styles.helpIconEmoji}>📞</Text></View>
-            <Text style={styles.helpTitle}>Need Help?</Text>
-            <Text style={styles.helpText}>
+            <View style={styles.helpIcon}>
+              <Text style={styles.helpIconEmoji}>📞</Text>
+            </View>
+            <Text style={[styles.helpTitle, { fontSize: getFontSize(16) }]}>Need Help?</Text>
+            <Text style={[styles.helpText, { fontSize: getFontSize(14) }]}>
               Call us at <Text style={{ fontWeight: '700' }}>1800 LIVEWELL</Text>{'\n'}
               Monday to Friday, 9 AM to 5 PM
             </Text>
           </View>
         )}
       </ScrollView>
+
+      {/* Fixed Bottom Buttons - Only show when editing */}
+      {isEditing && (
+        <View style={styles.bottomButtonContainer}>
+          <TouchableOpacity 
+            style={[styles.bottomButton, styles.cancelButton]} 
+            onPress={handleCancel}
+          >
+            <Text style={[styles.bottomButtonText, { fontSize: getFontSize(16) }]}>Cancel</Text>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={[styles.bottomButton, styles.saveButton]} 
+            onPress={handleSave}
+          >
+            <Text style={[styles.bottomButtonText, { fontSize: getFontSize(16) }]}>Save Changes</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', padding: 20, backgroundColor: '#fff', alignItems: 'center' },
-  backText: { fontSize: 18 },
-  headerTitle: { fontSize: 20, fontWeight: '700' },
-  logoutText: { fontSize: 18, color: 'red' },
+  container: {
+    flex: 1,
+    backgroundColor: '#f8f9fa',
+  },
+  scrollContainer: {
+    flex: 1,
+    padding: 20,
+  },
+  headerRow: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    padding: 20, 
+    backgroundColor: '#fff', 
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e9ecef',
+  },
+  headerTitle: { 
+    fontSize: 20, 
+    fontWeight: '700',
+    color: '#1a1a1a',
+  },
+  editButton: {
+    backgroundColor: '#22c55e',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  editButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 14,
+  },
 
-  sectionTitle: { fontSize: 18, fontWeight: '700', marginBottom: 8 },
-  sectionDescription: { color: '#666', marginBottom: 16 },
+  sectionTitle: { 
+    fontSize: 18, 
+    fontWeight: '700', 
+    marginBottom: 8,
+    color: '#1a1a1a',
+  },
+  sectionDescription: { 
+    color: '#666', 
+    marginBottom: 16 
+  },
 
-  eventCard: { backgroundColor: '#fff', padding: 16, borderRadius: 12, marginBottom: 16, borderWidth: 1, borderColor: '#eee' },
-  avatarCircle: { backgroundColor: '#22c55e', borderRadius: 40, width: 80, height: 80, justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
-  avatarLetter: { color: '#fff', fontWeight: '700' },
-  avoidTitle: { fontSize: 20, fontWeight: '700', marginTop: 8 },
-  avoidDescription: { color: '#666', marginTop: 4 },
+  eventCard: { 
+    backgroundColor: '#fff', 
+    padding: 20, 
+    borderRadius: 16, 
+    marginBottom: 16, 
+    borderWidth: 2, 
+    borderColor: '#e9ecef',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  avatarCircle: { 
+    backgroundColor: '#22c55e', 
+    borderRadius: 40, 
+    width: 80, 
+    height: 80, 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    marginBottom: 12 
+  },
+  avatarLetter: { 
+    color: '#fff', 
+    fontWeight: '700' 
+  },
+  avoidTitle: { 
+    fontSize: 20, 
+    fontWeight: '700', 
+    marginTop: 8,
+    color: '#1a1a1a',
+  },
+  avoidDescription: { 
+    color: '#666', 
+    marginTop: 4 
+  },
 
-  joinButton: { backgroundColor: '#22c55e', padding: 12, borderRadius: 8, minWidth: 120 },
-  joinButtonText: { color: '#fff', textAlign: 'center', fontWeight: '600' },
-  cancelBtn: { backgroundColor: '#6b7280' },
-  saveBtn: { backgroundColor: '#22c55e' },
+  flexRow: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between' 
+  },
+  wrapRow: { 
+    flexDirection: 'row', 
+    flexWrap: 'wrap' 
+  },
 
-  rowSpace: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  flexRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  wrapRow: { flexDirection: 'row', flexWrap: 'wrap' },
+  eventTitle: { 
+    fontSize: 16, 
+    fontWeight: '700', 
+    marginBottom: 12,
+    color: '#1a1a1a',
+  },
+  eventDetails: { 
+    marginTop: 8 
+  },
+  eventDetail: { 
+    marginBottom: 8, 
+    color: '#333',
+    lineHeight: 20,
+  },
 
-  eventTitle: { fontSize: 16, fontWeight: '700', marginBottom: 8 },
-  eventDetails: { marginTop: 8 },
-  eventDetail: { marginBottom: 6, color: '#333' },
+  inputContainer: { 
+    marginBottom: 16 
+  },
+  inputLabel: { 
+    fontWeight: '600', 
+    marginBottom: 8,
+    color: '#1a1a1a',
+  },
+  textInput: { 
+    borderWidth: 2, 
+    borderColor: '#e9ecef', 
+    borderRadius: 12, 
+    padding: 16, 
+    backgroundColor: '#fff',
+    minHeight: 56,
+    color: '#1a1a1a',
+  },
 
-  inputContainer: { marginBottom: 12 },
-  inputLabel: { fontWeight: '600', marginBottom: 6 },
-  textInput: { borderWidth: 1, borderColor: '#e6e6e6', borderRadius: 8, padding: 10, backgroundColor: '#fff' },
+  optionButtonActive: { 
+    backgroundColor: '#22c55e', 
+    borderColor: '#22c55e' 
+  },
+  optionButtonText: { 
+    color: '#333',
+    fontWeight: '500',
+  },
+  optionButtonTextActive: { 
+    color: '#fff' 
+  },
 
-  optionButton: { borderWidth: 1, borderColor: '#ddd', borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12, marginRight: 8, marginBottom: 8 },
-  optionButtonActive: { backgroundColor: '#22c55e', borderColor: '#22c55e' },
-  optionButtonText: { color: '#333' },
-  optionButtonTextActive: { color: '#fff' },
+  checkboxOption: { 
+    borderWidth: 2, 
+    borderColor: '#e9ecef', 
+    borderRadius: 8, 
+    paddingVertical: 8, 
+    paddingHorizontal: 12, 
+    marginRight: 8, 
+    marginBottom: 8,
+    backgroundColor: '#fff',
+  },
+  checkboxOptionActive: { 
+    backgroundColor: '#3b82f6', 
+    borderColor: '#3b82f6' 
+  },
+  checkboxOptionText: { 
+    color: '#333',
+    fontWeight: '500',
+    fontSize: 12,
+  },
+  checkboxOptionTextActive: { 
+    color: '#fff' 
+  },
 
-  checkboxOption: { borderWidth: 1, borderColor: '#ddd', borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12, marginRight: 8, marginBottom: 8 },
-  checkboxOptionActive: { backgroundColor: '#22c55e', borderColor: '#22c55e' },
-  checkboxOptionText: { color: '#333' },
-  checkboxOptionTextActive: { color: '#fff' },
+  tipCard: { 
+    backgroundColor: '#f8f9fa', 
+    padding: 16, 
+    borderRadius: 12, 
+    marginBottom: 12, 
+    borderLeftWidth: 4, 
+    borderLeftColor: '#f59e0b',
+    borderWidth: 1,
+    borderColor: '#e9ecef',
+  },
 
-  tipCard: { backgroundColor: '#fff', padding: 12, borderRadius: 8, marginBottom: 12, borderLeftWidth: 4, borderLeftColor: '#f59e0b' },
+  statsContainer: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    marginTop: 12,
+    gap: 12,
+  },
+  statCard: { 
+    flex: 1, 
+    backgroundColor: '#fff', 
+    borderRadius: 16, 
+    padding: 16, 
+    alignItems: 'center', 
+    borderWidth: 2, 
+    borderColor: '#e9ecef',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  statIcon: { 
+    borderRadius: 25, 
+    width: 50, 
+    height: 50, 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    marginBottom: 8 
+  },
+  statIconEmoji: { 
+    fontSize: 20 
+  },
+  statNumber: { 
+    fontSize: 18, 
+    fontWeight: '700',
+    color: '#1a1a1a',
+    marginBottom: 4,
+  },
+  statLabel: { 
+    color: '#666', 
+    fontSize: 12,
+    textAlign: 'center',
+  },
 
-  statsContainer: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
-  statCard: { flex: 1, backgroundColor: '#fff', borderRadius: 12, padding: 12, marginRight: 12, alignItems: 'center', borderWidth: 1, borderColor: '#eee' },
-  statIcon: { borderRadius: 30, width: 60, height: 60, justifyContent: 'center', alignItems: 'center', marginBottom: 8 },
-  statIconEmoji: { fontSize: 22 },
-  statNumber: { fontSize: 18, fontWeight: '700' },
-  statLabel: { color: '#666', fontSize: 12 },
+  helpContainer: { 
+    backgroundColor: '#f0fdf4', 
+    padding: 20, 
+    borderRadius: 16, 
+    alignItems: 'center', 
+    marginTop: 12,
+    borderWidth: 2,
+    borderColor: '#22c55e',
+  },
+  helpIcon: { 
+    backgroundColor: '#22c55e', 
+    padding: 12, 
+    borderRadius: 30, 
+    marginBottom: 12 
+  },
+  helpIconEmoji: { 
+    fontSize: 20,
+    color: '#fff',
+  },
+  helpTitle: { 
+    fontWeight: '700', 
+    fontSize: 16, 
+    marginBottom: 8,
+    color: '#1a1a1a',
+  },
+  helpText: { 
+    color: '#555', 
+    textAlign: 'center',
+    lineHeight: 20,
+  },
 
-  helpContainer: { backgroundColor: '#f0fdf4', padding: 16, borderRadius: 12, alignItems: 'center', marginTop: 12 },
-  helpIcon: { backgroundColor: '#fff', padding: 12, borderRadius: 30, marginBottom: 8 },
-  helpIconEmoji: { fontSize: 20 },
-  helpTitle: { fontWeight: '700', fontSize: 16, marginBottom: 6 },
-  helpText: { color: '#555', textAlign: 'center' },
+  // Bottom Button Styles
+  bottomButtonContainer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: '#fff',
+    padding: 20,
+    paddingBottom: Platform.OS === 'ios' ? 34 : 20, // Account for safe area
+    flexDirection: 'row',
+    gap: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#e9ecef',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  bottomButton: {
+    flex: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 44,
+  },
+  cancelButton: {
+    backgroundColor: '#6b7280',
+  },
+  saveButton: {
+    backgroundColor: '#22c55e',
+  },
+  bottomButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+   optionButton:{ 
+    borderWidth: 2, 
+    borderColor: '#e9ecef', 
+    borderRadius: 8, 
+    paddingVertical: 10, 
+    paddingHorizontal: 16, 
+    marginRight: 8, 
+    marginBottom: 8,
+    backgroundColor: '#fff',
+  }
 });
 
 export default ProfileScreen;
