@@ -1,6 +1,6 @@
 // components/LoginScreen.tsx
 import * as LocalAuthentication from 'expo-local-authentication';
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -42,10 +42,10 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
     console.error('EXPO_PUBLIC_APIM_KEY is not set in environment variables');
   }
 
-  const getFontSize = (baseSize: number): number => {
+  const getFontSize = useCallback((baseSize: number): number => {
     const multiplier = fontSize === 'extra-large' ? 1.4 : fontSize === 'large' ? 1.2 : 1;
     return baseSize * multiplier;
-  };
+  }, [fontSize]);
 
   const checkBiometricSupport = async () => {
     try {
@@ -66,11 +66,23 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
     }
   };
 
+  const validateEmail = (email: string): boolean => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
+  const validatePhoneNumber = (phone: string): boolean => {
+    const phoneRegex = /^\+?[\d\s\-\(\)]{10,}$/;
+    return phoneRegex.test(phone.replace(/\s/g, ''));
+  };
+
+  const clearMessage = () => setMessage('');
+
   const handleBiometricLogin = async () => {
     setIsLoading(true);
-    setMessage('');
+    clearMessage();
 
-    if (!email || !email.includes('@')) {
+    if (!validateEmail(email)) {
       setMessage('Please enter a valid email address first.');
       setIsLoading(false);
       return;
@@ -106,49 +118,39 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       });
 
       if (authResult.success) {
-        // After successful biometric auth, fetch user data from database
         try {
           const response = await fetch(
-            'https://mws-apim-test-01.azure-api.net/v1/user/profile', // Adjust endpoint as needed
+            'https://mws-apim-test-01.azure-api.net/v1/user/profile',
             {
               method: 'GET',
               headers: {
                 'Content-Type': 'application/json',
-                'Ocp-Apim-Subscription-Key': '8d7144a492ab484b982f92b12525ec6f',
-                // You might need to include user identifier in headers or query params
+                'Ocp-Apim-Subscription-Key': subscriptionKey || '8d7144a492ab484b982f92b12525ec6f',
                 'User-Email': email,
               },
             }
           );
 
+          let userData;
           if (response.ok) {
-            const userData = await response.json();
-            
-            const completeUserData = {
-              ...userData,
-              email: userData.emailAddress || email,
-              name: userData.fullName || userData.name || email.split('@')[0],
-              phoneNumber: userData.phoneNumber || '',
-              passkey: passkey,
+            const fetchedData = await response.json();
+            userData = {
+              ...fetchedData,
+              email: fetchedData.emailAddress || email,
+              name: fetchedData.fullName || fetchedData.name || email.split('@')[0],
+              phoneNumber: fetchedData.phoneNumber || '',
               loginMethod: 'biometric',
               loginTime: new Date().toISOString(),
-              frailtyScore: userData.frailtyScore || 3.2,
-              weeklyGoals: userData.weeklyGoals || 5,
-              completedGoals: userData.completedGoals || 3,
-              streakDays: userData.streakDays || 12,
+              frailtyScore: fetchedData.frailtyScore || 3.2,
+              weeklyGoals: fetchedData.weeklyGoals || 5,
+              completedGoals: fetchedData.completedGoals || 3,
+              streakDays: fetchedData.streakDays || 12,
             };
-
-            setMessage('Perfect! Welcome back to LiveWell!');
-            setTimeout(() => {
-              setIsLoading(false);
-              onLoginSuccess(completeUserData);
-            }, 1500);
           } else {
-            // Fallback if user profile fetch fails
-            const userData = {
+            // Fallback user data
+            userData = {
               email: email,
               name: email.split('@')[0].charAt(0).toUpperCase() + email.split('@')[0].slice(1),
-              passkey: passkey,
               loginMethod: 'biometric',
               loginTime: new Date().toISOString(),
               frailtyScore: 3.2,
@@ -158,16 +160,16 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
               walkingTime: 45,
               steps: 6200
             };
-
-            setMessage('Perfect! Welcome back to LiveWell!');
-            setTimeout(() => {
-              setIsLoading(false);
-              onLoginSuccess(userData);
-            }, 1500);
           }
+
+          setMessage('Perfect! Welcome back to LiveWell!');
+          setTimeout(() => {
+            setIsLoading(false);
+            onLoginSuccess(userData);
+          }, 1500);
+
         } catch (fetchError) {
           console.error('Error fetching user profile:', fetchError);
-          // Fallback user data
           const userData = {
             email: email,
             name: email.split('@')[0].charAt(0).toUpperCase() + email.split('@')[0].slice(1),
@@ -178,7 +180,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
             completedGoals: 3,
             streakDays: 12,
             walkingTime: 45,
-  steps: 6200
+            steps: 6200
           };
 
           setMessage('Perfect! Welcome back to LiveWell!');
@@ -198,12 +200,11 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
     }
   };
 
-  // Passkey login handler
   const handlePasskeyLogin = async () => {
     setIsLoading(true);
-    setMessage('');
+    clearMessage();
 
-    if (!email || !email.includes('@') || !passkey) {
+    if (!validateEmail(email) || !passkey) {
       setMessage('Please enter both email and passkey.');
       setIsLoading(false);
       return;
@@ -216,7 +217,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Ocp-Apim-Subscription-Key': subscriptionKey,
+            'Ocp-Apim-Subscription-Key': subscriptionKey || '8d7144a492ab484b982f92b12525ec6f',
           },
           body: JSON.stringify({
             identifier: email,
@@ -229,22 +230,17 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
         const data = await response.json();
         setMessage('Welcome back!');
         
-        // Extract user data from the nested response structure
         const userData = {
-          // Map database fields to expected format
-          name: data.user.fullName, // This is the key fix!
-          email: data.user.emailAddress,
-          phoneNumber: data.user.phoneNumber,
-          id: data.user.id,
+          name: data.user?.fullName || email.split('@')[0],
+          email: data.user?.emailAddress || email,
+          phoneNumber: data.user?.phoneNumber || '',
+          id: data.user?.id,
           passkey: passkey,
-          // Include the profile data if available
-          profile: data.user.profile,
-          // Add auth-related data
+          profile: data.user?.profile,
           token: data.token,
           loginMethod: 'passkey',
           loginTime: new Date().toISOString(),
-          // Add defaults for HomeScreen stats
-          frailtyScore: data.user.profile?.frailtyLevel === 'low' ? 3.2 : 2.5,
+          frailtyScore: data.user?.profile?.frailtyLevel === 'low' ? 3.2 : 2.5,
           weeklyGoals: 5,
           completedGoals: 3,
           streakDays: 12,
@@ -270,10 +266,10 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
 
   const handleCreateAccount = async () => {
     setIsLoading(true);
-    setMessage('');
+    clearMessage();
 
-    // Validate all fields
-    if (!email || !email.includes('@')) {
+    // Validation
+    if (!validateEmail(email)) {
       setMessage('Please enter a valid email address.');
       setIsLoading(false);
       return;
@@ -283,7 +279,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       setIsLoading(false);
       return;
     }
-    if (!phoneNumber || phoneNumber.length < 10) {
+    if (!validatePhoneNumber(phoneNumber)) {
       setMessage('Please enter a valid phone number.');
       setIsLoading(false);
       return;
@@ -304,7 +300,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Ocp-Apim-Subscription-Key': subscriptionKey,
+          'Ocp-Apim-Subscription-Key': subscriptionKey || '8d7144a492ab484b982f92b12525ec6f',
         },
         body: JSON.stringify({
           fullName: name,
@@ -333,7 +329,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
 
   const handleSetupBiometric = async () => {
     setIsLoading(true);
-    setMessage('');
+    clearMessage();
 
     try {
       const biometricAuth = await checkBiometricSupport();
@@ -349,8 +345,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       }
 
       const authResult = await LocalAuthentication.authenticateAsync({
-        promptMessage:
-          'Set up secure sign-in for LiveWell - This will allow you to sign in quickly and securely',
+        promptMessage: 'Set up secure sign-in for LiveWell - This will allow you to sign in quickly and securely',
         fallbackLabel: 'Use device passcode',
         cancelLabel: 'Cancel',
       });
@@ -358,7 +353,6 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       if (authResult.success) {
         setSetupStep('success');
         setMessage('Excellent! Your secure sign-in is now ready.');
-
         setTimeout(() => {
           setIsLoading(false);
         }, 1000);
@@ -427,11 +421,6 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       justifyContent: 'center',
       marginBottom: 8,
     },
-    heartIcon: {
-      width: 32,
-      height: 32,
-      marginLeft: 8,
-    },
     logoImage: {
       width: 48,
       height: 48,
@@ -495,7 +484,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       lineHeight: getFontSize(24),
     },
     inputContainer: {
-      marginBottom: 24,
+      marginBottom: 20,
     },
     inputLabel: {
       fontSize: getFontSize(16),
@@ -504,7 +493,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       marginBottom: 8,
     },
     textInput: {
-      borderWidth: 3,
+      borderWidth: 2,
       borderColor: '#e9ecef',
       borderRadius: 12,
       padding: 16,
@@ -513,23 +502,15 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       backgroundColor: '#ffffff',
       minHeight: 56,
     },
-    textInputPasskey:{
-      borderWidth: 3,
-      borderColor: '#e9ecef',
-      borderRadius: 12,
-      padding: 16,
-      fontSize: getFontSize(16),
-      color: '#1a1a1a',
-      backgroundColor: '#ffffff',
-      minHeight: 56,
-      marginBottom:15,
+    textInputFocused: {
+      borderColor: '#22c55e',
     },
     biometricContainer: {
       borderRadius: 16,
       padding: 24,
       marginBottom: 16,
       alignItems: 'center',
-      borderWidth: 3,
+      borderWidth: 2,
     },
     fingerprintContainer: {
       backgroundColor: '#f0fdf4',
@@ -539,13 +520,9 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       backgroundColor: '#eff6ff',
       borderColor: '#3b82f6',
     },
-    // NEW: passkey container/button styles
     passkeyContainer: {
-      backgroundColor: '#fffbe6',
-      borderColor: '#facc15',
-    },
-    passkeyButton: {
-      backgroundColor: '#facc15',
+      backgroundColor: '#fffbeb',
+      borderColor: '#f59e0b',
     },
     biometricIcon: {
       borderRadius: 40,
@@ -561,7 +538,10 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
     faceIcon: {
       backgroundColor: '#3b82f6',
     },
-    iconEmoji: {
+    passkeyIcon: {
+      backgroundColor: '#f59e0b',
+    },
+    iconText: {
       fontSize: 40,
     },
     biometricTitle: {
@@ -581,9 +561,9 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       borderRadius: 12,
       padding: 16,
       alignItems: 'center',
-      minHeight: 60,
+      minHeight: 56,
       justifyContent: 'center',
-      marginBottom: 16,
+      marginBottom: 12,
     },
     fingerprintButton: {
       backgroundColor: '#22c55e',
@@ -591,11 +571,15 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
     faceButton: {
       backgroundColor: '#3b82f6',
     },
+    passkeyButton: {
+      backgroundColor: '#f59e0b',
+    },
     secondaryButton: {
       backgroundColor: '#8b5cf6',
     },
     disabledButton: {
       backgroundColor: '#cccccc',
+      opacity: 0.6,
     },
     buttonText: {
       fontSize: getFontSize(16),
@@ -664,7 +648,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
     },
     setupContainer: {
       backgroundColor: '#f0fdf4',
-      borderWidth: 3,
+      borderWidth: 2,
       borderColor: '#22c55e',
       borderRadius: 16,
       padding: 24,
@@ -680,7 +664,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       alignItems: 'center',
       marginBottom: 16,
     },
-    setupIconEmoji: {
+    setupIconText: {
       fontSize: 48,
     },
     successContainer: {
@@ -696,35 +680,15 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       alignItems: 'center',
       marginBottom: 20,
     },
-    successIconEmoji: {
+    successIconText: {
       fontSize: 60,
-    },
-    benefitsContainer: {
-      backgroundColor: '#f0fdf4',
-      borderWidth: 2,
-      borderColor: '#22c55e',
-      borderRadius: 12,
-      padding: 16,
-      marginBottom: 20,
-    },
-    benefitsTitle: {
-      fontSize: getFontSize(16),
-      fontWeight: '700',
-      color: '#1a1a1a',
-      marginBottom: 12,
-    },
-    benefitItem: {
-      fontSize: getFontSize(14),
-      color: '#555555',
-      marginBottom: 6,
-      lineHeight: getFontSize(20),
     },
     backButton: {
       backgroundColor: '#6b7280',
-      marginBottom: 0,
+      marginTop: 8,
     },
     logo: {
-      backgroundColor: 'rgb(73 180 255)',
+      backgroundColor: '#49b4ff',
       borderRadius: 50,
       padding: 12,
       marginRight: 12,
@@ -734,16 +698,21 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
   });
 
   const FontSizeButtons = () => {
-    const fontSizes: FontSize[] = ['normal', 'large', 'extra-large'];
+    const fontSizes: { size: FontSize; label: string }[] = [
+      { size: 'normal', label: 'A' },
+      { size: 'large', label: 'A' },
+      { size: 'extra-large', label: 'A' },
+    ];
 
     return (
       <View style={styles.fontSizeContainer}>
         <Text style={styles.fontSizeLabel}>Text Size:</Text>
-        {fontSizes.map((size, index) => (
+        {fontSizes.map(({ size, label }, index) => (
           <TouchableOpacity
             key={size}
             style={[styles.fontSizeButton, fontSize === size && styles.fontSizeButtonActive]}
             onPress={() => setFontSize(size)}
+            accessibilityLabel={`Set text size to ${size}`}
           >
             <Text
               style={[
@@ -752,7 +721,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                 fontSize === size && styles.fontSizeButtonTextActive,
               ]}
             >
-              A
+              {label}
             </Text>
           </TouchableOpacity>
         ))}
@@ -763,7 +732,9 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
   const MessageDisplay = () => {
     if (!message) return null;
 
-    const isError = message.includes('error') || message.includes('Please') || message.includes('failed');
+    const isError = message.toLowerCase().includes('error') || 
+                   message.toLowerCase().includes('please') || 
+                   message.toLowerCase().includes('failed');
 
     return (
       <View style={[styles.messageContainer, isError ? styles.errorMessage : styles.successMessage]}>
@@ -776,7 +747,10 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView style={styles.keyboardContainer} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardAvoidingView 
+        style={styles.keyboardContainer} 
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
         <ScrollView
           contentContainerStyle={styles.scrollContainer}
           showsVerticalScrollIndicator={false}
@@ -787,12 +761,12 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
             <View style={styles.header}>
               <View style={styles.titleContainer}>
                 <View style={styles.logo}>
-                <Image
-                  source={require('../assets/images/Logo.png')}
-                  style={styles.logoImage}
-                  resizeMode="contain"
-                />
-              </View>
+                  <Image
+                    source={require('../assets/images/Logo.png')}
+                    style={styles.logoImage}
+                    resizeMode="contain"
+                  />
+                </View>
                 <Text style={styles.title}>LiveWell</Text>
               </View>
               <Text style={styles.subtitle}>Secure & Simple Sign In</Text>
@@ -820,90 +794,107 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                     autoCapitalize="none"
                     autoCorrect={false}
                     autoComplete="email"
+                    accessibilityLabel="Email address input"
                   />
                 </View>
 
-                {/* NEW: Passkey Login */}
                 {/* Passkey Login */}
-  <View style={[styles.biometricContainer, { backgroundColor: '#fffbe6', borderColor: '#facc15' }]}>
-    <View style={[styles.biometricIcon, { backgroundColor: '#facc15' }]}>
-      <Text style={styles.iconEmoji}>🔑</Text>
-    </View>
-    <Text style={styles.biometricTitle}>Use Your Passkey</Text>
-    <Text style={styles.biometricDescription}>
-      Enter your email & passkey for secure access
-    </Text>
+                <View style={[styles.biometricContainer, styles.passkeyContainer]}>
+                  <View style={[styles.biometricIcon, styles.passkeyIcon]}>
+                    <Text style={styles.iconText}>🔑</Text>
+                  </View>
+                  <Text style={styles.biometricTitle}>Use Your Passkey</Text>
+                  <Text style={styles.biometricDescription}>
+                    Enter your passkey for secure access
+                  </Text>
 
-    <TextInput
-      style={styles.textInputPasskey}
-      value={passkey}
-      onChangeText={setPasskey}
-      placeholder="Enter your passkey"
-      secureTextEntry={true}
-      autoCapitalize="none"
-      autoCorrect={false}
-    />
+                  <TextInput
+                    style={[styles.textInput, { marginBottom: 16, width: '100%' }]}
+                    value={passkey}
+                    onChangeText={setPasskey}
+                    placeholder="Enter your passkey"
+                    secureTextEntry={true}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    accessibilityLabel="Passkey input"
+                  />
 
-    <TouchableOpacity
-      style={[
-        styles.primaryButton,
-        { backgroundColor: '#facc15' },
-        isLoading && styles.disabledButton,
-      ]}
-      onPress={handlePasskeyLogin}
-      disabled={isLoading}
-    >
-      {isLoading ? (
-        <ActivityIndicator color="#ffffff" size="small" />
-      ) : (
-        <Text style={styles.buttonText}>Sign In with Passkey</Text>
-      )}
-    </TouchableOpacity>
-  </View>
-
+                  <TouchableOpacity
+                    style={[styles.primaryButton, styles.passkeyButton, isLoading && styles.disabledButton]}
+                    onPress={handlePasskeyLogin}
+                    disabled={isLoading}
+                    accessibilityLabel="Sign in with passkey"
+                  >
+                    {isLoading ? (
+                      <ActivityIndicator color="#ffffff" size="small" />
+                    ) : (
+                      <Text style={styles.buttonText}>Sign In with Passkey</Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
 
                 {/* Fingerprint Login */}
                 <View style={[styles.biometricContainer, styles.fingerprintContainer]}>
                   <View style={[styles.biometricIcon, styles.fingerprintIcon]}>
-                    <Text style={styles.iconEmoji}>
-                      <Image source={require('@/assets/images/fingerprint.png')} style={styles.logoImage} resizeMode="contain" />
-                    </Text>
+                    <Image 
+                      source={require('@/assets/images/fingerprint.png')} 
+                      style={styles.logoImage} 
+                      resizeMode="contain" 
+                    />
                   </View>
                   <Text style={styles.biometricTitle}>Use Your Fingerprint</Text>
                   <Text style={styles.biometricDescription}>
-                    Quick and secure - just touch your device&apos;s fingerprint sensor
+                    Quick and secure - just touch your device's fingerprint sensor
                   </Text>
                   <TouchableOpacity
                     style={[styles.primaryButton, styles.fingerprintButton, isLoading && styles.disabledButton]}
                     onPress={handleBiometricLogin}
                     disabled={isLoading}
+                    accessibilityLabel="Sign in with fingerprint"
                   >
-                    {isLoading ? <ActivityIndicator color="#ffffff" size="small" /> : <Text style={styles.buttonText}>Sign In with Fingerprint</Text>}
+                    {isLoading ? (
+                      <ActivityIndicator color="#ffffff" size="small" />
+                    ) : (
+                      <Text style={styles.buttonText}>Sign In with Fingerprint</Text>
+                    )}
                   </TouchableOpacity>
                 </View>
 
                 {/* Face Recognition */}
                 <View style={[styles.biometricContainer, styles.faceContainer]}>
                   <View style={[styles.biometricIcon, styles.faceIcon]}>
-                    <Text style={styles.iconEmoji}>
-                      <Image source={require('@/assets/images/face-recognition.png')} style={styles.logoImage} resizeMode="contain" />
-                    </Text>
+                    <Image 
+                      source={require('@/assets/images/face-recognition.png')} 
+                      style={styles.logoImage} 
+                      resizeMode="contain" 
+                    />
                   </View>
                   <Text style={styles.biometricTitle}>Use Face Recognition</Text>
-                  <Text style={styles.biometricDescription}>Look at your device camera to sign in automatically</Text>
+                  <Text style={styles.biometricDescription}>
+                    Look at your device camera to sign in automatically
+                  </Text>
                   <TouchableOpacity
                     style={[styles.primaryButton, styles.faceButton, isLoading && styles.disabledButton]}
                     onPress={handleBiometricLogin}
                     disabled={isLoading}
+                    accessibilityLabel="Sign in with face recognition"
                   >
-                    {isLoading ? <ActivityIndicator color="#ffffff" size="small" /> : <Text style={styles.buttonText}>Sign In with Face</Text>}
+                    {isLoading ? (
+                      <ActivityIndicator color="#ffffff" size="small" />
+                    ) : (
+                      <Text style={styles.buttonText}>Sign In with Face</Text>
+                    )}
                   </TouchableOpacity>
                 </View>
 
                 {/* New User Section */}
                 <View style={styles.newUserContainer}>
                   <Text style={styles.newUserText}>New to LiveWell?</Text>
-                  <TouchableOpacity style={[styles.primaryButton, styles.secondaryButton]} onPress={() => setCurrentStep('signup')}>
+                  <TouchableOpacity 
+                    style={[styles.primaryButton, styles.secondaryButton]} 
+                    onPress={() => setCurrentStep('signup')}
+                    accessibilityLabel="Create new account"
+                  >
                     <Text style={styles.buttonText}>Create Your Free Account</Text>
                   </TouchableOpacity>
                 </View>
@@ -914,7 +905,9 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
             {currentStep === 'signup' && (
               <View>
                 <Text style={styles.sectionTitle}>Create Your Account</Text>
-                <Text style={styles.description}>Welcome to LiveWell! Please fill in your details to get started.</Text>
+                <Text style={styles.description}>
+                  Welcome to LiveWell! Please fill in your details to get started.
+                </Text>
 
                 <View style={styles.inputContainer}>
                   <Text style={styles.inputLabel}>Full Name *</Text>
@@ -926,6 +919,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                     autoCapitalize="words"
                     autoCorrect={false}
                     autoComplete="name"
+                    accessibilityLabel="Full name input"
                   />
                 </View>
 
@@ -940,6 +934,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                     autoCapitalize="none"
                     autoCorrect={false}
                     autoComplete="email"
+                    accessibilityLabel="Email address input"
                   />
                 </View>
 
@@ -952,6 +947,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                     placeholder="Enter your phone number"
                     keyboardType="phone-pad"
                     autoComplete="tel"
+                    accessibilityLabel="Phone number input"
                   />
                 </View>
 
@@ -965,6 +961,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                     secureTextEntry={true}
                     autoCapitalize="none"
                     autoCorrect={false}
+                    accessibilityLabel="Create passkey input"
                   />
                 </View>
 
@@ -978,6 +975,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                     secureTextEntry={true}
                     autoCapitalize="none"
                     autoCorrect={false}
+                    accessibilityLabel="Confirm passkey input"
                   />
                 </View>
 
@@ -985,13 +983,19 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                   style={[styles.primaryButton, styles.secondaryButton, isLoading && styles.disabledButton]}
                   onPress={handleCreateAccount}
                   disabled={isLoading}
+                  accessibilityLabel="Create LiveWell account"
                 >
-                  {isLoading ? <ActivityIndicator color="#ffffff" size="small" /> : <Text style={styles.buttonText}>Create My LiveWell Account</Text>}
+                  {isLoading ? (
+                    <ActivityIndicator color="#ffffff" size="small" />
+                  ) : (
+                    <Text style={styles.buttonText}>Create My LiveWell Account</Text>
+                  )}
                 </TouchableOpacity>
 
                 <TouchableOpacity 
                   style={[styles.primaryButton, styles.backButton]} 
                   onPress={() => setCurrentStep('login')}
+                  accessibilityLabel="Go back to sign in"
                 >
                   <Text style={styles.buttonText}>Already have an account? Sign In</Text>
                 </TouchableOpacity>
@@ -1005,12 +1009,12 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                   <View>
                     <Text style={styles.sectionTitle}>Account Created!</Text>
                     <Text style={styles.description}>
-                      Great! Now let&apos;s set up secure biometric sign-in so you never have to remember passwords.
+                      Great! Now let's set up secure biometric sign-in so you never have to remember passwords.
                     </Text>
 
                     <View style={styles.setupContainer}>
                       <View style={styles.setupIcon}>
-                        <Text style={styles.setupIconEmoji}>🔒</Text>
+                        <Text style={styles.setupIconText}>🔒</Text>
                       </View>
                       <Text style={styles.biometricTitle}>Set Up Secure Sign-In</Text>
                       <Text style={styles.biometricDescription}>
@@ -1022,11 +1026,20 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                       style={[styles.primaryButton, styles.fingerprintButton, isLoading && styles.disabledButton]}
                       onPress={handleSetupBiometric}
                       disabled={isLoading}
+                      accessibilityLabel="Set up biometric sign-in"
                     >
-                      {isLoading ? <ActivityIndicator color="#ffffff" size="small" /> : <Text style={styles.buttonText}>Set Up Biometric Sign-In</Text>}
+                      {isLoading ? (
+                        <ActivityIndicator color="#ffffff" size="small" />
+                      ) : (
+                        <Text style={styles.buttonText}>Set Up Biometric Sign-In</Text>
+                      )}
                     </TouchableOpacity>
 
-                    <TouchableOpacity style={[styles.primaryButton, styles.backButton]} onPress={handleCompleteSignup}>
+                    <TouchableOpacity 
+                      style={[styles.primaryButton, styles.backButton]} 
+                      onPress={handleCompleteSignup}
+                      accessibilityLabel="Skip biometric setup"
+                    >
                       <Text style={styles.buttonText}>Skip for Now</Text>
                     </TouchableOpacity>
                   </View>
@@ -1038,14 +1051,18 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
 
                     <View style={styles.successContainer}>
                       <View style={styles.successIcon}>
-                        <Text style={styles.successIconEmoji}>✅</Text>
+                        <Text style={styles.successIconText}>✅</Text>
                       </View>
                       <Text style={styles.description}>
                         Perfect! Your LiveWell account is ready and your biometric sign-in is active.
                       </Text>
                     </View>
 
-                    <TouchableOpacity style={[styles.primaryButton, styles.fingerprintButton]} onPress={handleCompleteSignup}>
+                    <TouchableOpacity 
+                      style={[styles.primaryButton, styles.fingerprintButton]} 
+                      onPress={handleCompleteSignup}
+                      accessibilityLabel="Start using LiveWell"
+                    >
                       <Text style={styles.buttonText}>Start Using LiveWell</Text>
                     </TouchableOpacity>
                   </View>
