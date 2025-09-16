@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import HomeWorkouts from "./HomeWorkouts";
+import { useCallback, useState } from 'react';
+import EnhancedWorkoutSystem from "./HomeWorkouts";
 
 import {
   Alert,
@@ -26,39 +26,20 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
   const [fontSize, setFontSize] = useState('normal');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showFrailtyAssessment, setShowFrailtyAssessment] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
   const [showChatbot, setShowChatbot] = useState(false);
-  const [editedProfile, setEditedProfile] = useState({
-    name: user.name || '',
-    email: user.email || '',
-    phoneNumber: user.phoneNumber || '',
-    age: user.age || '',
-    height: user.height || '',
-    weight: user.weight || '',
-    medicalConditions: user.medicalConditions || [],
-    medications: user.medications || [],
-    exerciseLevel: user.exerciseLevel || 'light',
-    mobilityAids: user.mobilityAids || [],
-    emergencyContact: user.emergencyContact || { name: '', phone: '' },
-    dietaryRestrictions: user.dietaryRestrictions || [],
-    fallHistory: user.fallHistory || 'no',
-    livingSituation: user.livingSituation || 'independent'
-  });
 
-  const getFontSize = (baseSize) => {
+  const getFontSize = useCallback((baseSize) => {
     const multiplier = fontSize === 'extra-large' ? 1.4 : fontSize === 'large' ? 1.2 : 1;
     return baseSize * multiplier;
-  };
+  }, [fontSize]);
 
   const handleLogout = () => {
     if (Platform.OS === 'web') {
-      // Web: use browser confirm dialog
       const confirmed = window.confirm('Are you sure you want to sign out of LiveWell?');
       if (confirmed && onLogout) {
         onLogout();
       }
     } else {
-      // Mobile (iOS/Android): use React Native alert
       Alert.alert(
         'Sign Out',
         'Are you sure you want to sign out of LiveWell?',
@@ -70,42 +51,11 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     }
   };
 
-  const homeWorkouts = [
-    {
-      id: "stretch",
-      title: "Morning Stretches",
-      description: "Gentle stretches to wake up your body",
-      icon: "🤸‍♀️",
-      color: "#22c55e",
-    },
-    {
-      id: "chair-squats",
-      title: "Chair Squats",
-      description: "Strengthen legs using a sturdy chair",
-      icon: "🪑",
-      color: "#f59e0b",
-    },
-    {
-      id: "arm-raises",
-      title: "Arm Raises",
-      description: "Light arm exercises with or without weights",
-      icon: "💪",
-      color: "#3b82f6",
-    },
-    {
-      id: "breathing",
-      title: "Breathing Exercise",
-      description: "Relax and boost oxygen flow with deep breaths",
-      icon: "🌬️",
-      color: "#8b5cf6",
-    },
-  ];
-
-
   const navigationItems = [
     { id: 'home', label: 'Home', icon: '🏠' },
+    { id: 'workouts', label: 'Home Workouts', icon: '💪' },
+    { id: 'activities', label: 'Activities', icon: '🚶‍♀️' },
     { id: 'health', label: 'Health Tips', icon: '💡' },
-    { id: 'events', label: 'Activities', icon: '🚶‍♀️' },
     { id: 'profile', label: 'Profile', icon: '👤' },
     { id: 'help', label: 'Help', icon: '❓' }
   ];
@@ -113,7 +63,6 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
   const handleFrailtyAssessmentComplete = (results) => {
     console.log('Frailty assessment completed:', results);
     
-    // Update user data with the new frailty score
     const updatedUser = {
       ...user,
       frailtyScore: results.frailtyScore,
@@ -121,21 +70,17 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       lastAssessment: results.completedAt,
     };
     
-    // Update user in parent component
     if (onUpdateUser) {
       onUpdateUser(updatedUser);
     }
     
-    // Close the assessment screen
     setShowFrailtyAssessment(false);
     
-    // Show success message
     if (typeof window !== 'undefined') {
       window.alert(`Assessment completed! Your wellness score is ${results.frailtyScore}/5.0`);
     }
   };
 
-  // Update your return statement at the bottom of the HomeScreen component:
   if (showFrailtyAssessment) {
     return (
       <FrailtyAssessmentScreen
@@ -147,13 +92,12 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     );
   }
 
-
   const handleMenuItemPress = (sectionId) => {
     setActiveSection(sectionId);
     setIsMenuOpen(false);
   };
 
-  const avoidFramework = [
+  const healthTips = [
     {
       id: 'activity',
       title: 'Stay Active',
@@ -205,7 +149,8 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       participants: 12,
       description: 'Join other seniors for a gentle walk through beautiful gardens.',
       difficulty: 'Easy',
-      category: 'Stay Active'
+      category: 'Stay Active',
+      duration: '45 mins'
     },
     {
       id: 2,
@@ -215,7 +160,8 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       participants: 8,
       description: 'Learn simple, nutritious recipes you can make at home.',
       difficulty: 'Beginner',
-      category: 'Eat Well'
+      category: 'Eat Well',
+      duration: '2 hours'
     },
     {
       id: 3,
@@ -225,7 +171,30 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       participants: 15,
       description: 'Gentle movements you can do sitting down.',
       difficulty: 'Very Easy',
-      category: 'Stay Active'
+      category: 'Stay Active',
+      duration: '30 mins'
+    },
+    {
+      id: 4,
+      title: 'Social Coffee Morning',
+      location: 'Melbourne Library',
+      date: 'Wednesday, 10:30 AM',
+      participants: 20,
+      description: 'Meet new friends over coffee and conversation.',
+      difficulty: 'All Welcome',
+      category: 'Stay Connected',
+      duration: '1.5 hours'
+    },
+    {
+      id: 5,
+      title: 'Indoor Bowling',
+      location: 'Brunswick Bowling Club',
+      date: 'Saturday, 1:00 PM',
+      participants: 16,
+      description: 'Fun, gentle sport suitable for all fitness levels.',
+      difficulty: 'Easy',
+      category: 'Stay Active',
+      duration: '2 hours'
     }
   ];
 
@@ -236,11 +205,16 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     },
     header: {
       backgroundColor: '#ffffff',
-      paddingTop: 30,
+      paddingTop: Platform.OS === 'ios' ? 0 : 30,
       paddingBottom: 20,
       paddingHorizontal: 20,
       borderBottomWidth: 2,
       borderBottomColor: '#e9ecef',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+      elevation: 3,
     },
     headerTop: {
       flexDirection: 'row',
@@ -254,7 +228,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       flex: 1,
     },
     hamburgerButton: {
-      backgroundColor: '#fff',
+      backgroundColor: '#f8f9fa',
       borderRadius: 12,
       padding: 12,
       marginRight: 16,
@@ -262,15 +236,12 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       minHeight: 48,
       justifyContent: 'center',
       alignItems: 'center',
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.1,
-      shadowRadius: 4,
-      elevation: 3,
+      borderWidth: 2,
+      borderColor: '#e9ecef',
     },
     hamburgerIcon: {
       fontSize: 24,
-      color: '#000',
+      color: '#1a1a1a',
       fontWeight: 'bold',
     },
     logoContainer: {
@@ -279,13 +250,12 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       flex: 1,
     },
     logo: {
+      backgroundColor: '#49b4ff',
       borderRadius: 50,
-      padding: 5,
+      padding: 8,
       marginRight: 12,
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth:5,
-      borderColor:'rgb(34, 197, 94)',
     },
     logoImage: {
       width: 24,
@@ -317,10 +287,6 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       shadowRadius: 4,
       elevation: 3,
     },
-    logoutEmoji: {
-      fontSize: 16,
-      marginRight: 8,
-    },
     logoutText: {
       color: '#ffffff',
       fontWeight: '600',
@@ -333,6 +299,8 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       backgroundColor: '#f8f9fa',
       borderRadius: 12,
       padding: 12,
+      borderWidth: 1,
+      borderColor: '#e9ecef',
     },
     fontSizeLabel: {
       fontSize: getFontSize(14),
@@ -357,7 +325,6 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     fontSizeButtonTextActive: {
       color: '#ffffff',
     },
-    // Hamburger menu styles
     menuOverlay: {
       flex: 1,
       backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -365,9 +332,9 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     },
     menuContainer: {
       backgroundColor: '#ffffff',
-      width: '100%',
-      height: '100vh',
-      paddingTop: 60,
+      width: '80%',
+      height: '100%',
+      paddingTop: Platform.OS === 'ios' ? 60 : 30,
       paddingHorizontal: 20,
       shadowColor: '#000',
       shadowOffset: { width: 2, height: 0 },
@@ -383,12 +350,10 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       alignItems: 'center',
     },
     menuLogo: {
-      backgroundColor: '#fff',
+      backgroundColor: '#49b4ff',
       borderRadius: 50,
-      padding: 5,
+      padding: 8,
       marginBottom: 12,
-      borderWidth:5,
-      borderColor:'#22c55e',
     },
     menuLogoImage: {
       width: 30,
@@ -426,13 +391,13 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       borderColor: '#22c55e',
     },
     menuIcon: {
-      fontSize: 28,
+      fontSize: 24,
       marginRight: 16,
-      minWidth: 40,
+      minWidth: 32,
       textAlign: 'center',
     },
     menuLabel: {
-      fontSize: getFontSize(18),
+      fontSize: getFontSize(16),
       fontWeight: '600',
       color: '#1a1a1a',
       flex: 1,
@@ -452,19 +417,19 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       fontWeight: '700',
       color: '#1a1a1a',
       textAlign: 'center',
-      marginBottom: 16,
+      marginBottom: 12,
     },
     sectionDescription: {
       fontSize: getFontSize(16),
       color: '#555555',
       textAlign: 'center',
       marginBottom: 24,
-      lineHeight: getFontSize(24),
+      lineHeight: getFontSize(22),
     },
     statsContainer: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      gap: 16,
+      gap: 12,
       marginBottom: 32,
     },
     statCard: {
@@ -472,7 +437,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       minWidth: (width - 72) / 2,
       backgroundColor: '#ffffff',
       borderRadius: 16,
-      padding: 20,
+      padding: 16,
       alignItems: 'center',
       borderWidth: 2,
       borderColor: '#e9ecef',
@@ -483,18 +448,18 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       elevation: 3,
     },
     statIcon: {
-      borderRadius: 30,
-      width: 60,
-      height: 60,
+      borderRadius: 25,
+      width: 50,
+      height: 50,
       justifyContent: 'center',
       alignItems: 'center',
-      marginBottom: 12,
+      marginBottom: 8,
     },
     statIconEmoji: {
-      fontSize: 24,
+      fontSize: 20,
     },
     statNumber: {
-      fontSize: getFontSize(28),
+      fontSize: getFontSize(24),
       fontWeight: '700',
       color: '#1a1a1a',
       marginBottom: 4,
@@ -504,48 +469,61 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       color: '#666666',
       textAlign: 'center',
     },
-    avoidGrid: {
-      gap: 16,
+    healthGrid: {
+      gap: 12,
       marginBottom: 32,
     },
-    avoidCard: {
+    healthCard: {
       backgroundColor: '#ffffff',
       borderRadius: 16,
       padding: 20,
-      borderWidth: 3,
+      borderWidth: 2,
       borderColor: '#e9ecef',
-      flexDirection: 'row',
-      alignItems: 'center',
+      borderLeftWidth: 6,
       shadowColor: '#000',
       shadowOffset: { width: 0, height: 2 },
       shadowOpacity: 0.1,
       shadowRadius: 4,
       elevation: 3,
     },
-    avoidIcon: {
-      borderRadius: 30,
-      width: 60,
-      height: 60,
+    healthHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 12,
+    },
+    healthIcon: {
+      borderRadius: 25,
+      width: 50,
+      height: 50,
       justifyContent: 'center',
       alignItems: 'center',
       marginRight: 16,
     },
-    avoidIconEmoji: {
-      fontSize: 30,
+    healthIconEmoji: {
+      fontSize: 24,
     },
-    avoidTextContainer: {
+    healthTextContainer: {
       flex: 1,
     },
-    avoidTitle: {
-      fontSize: getFontSize(18),
+    healthTitle: {
+      fontSize: getFontSize(16),
       fontWeight: '700',
       color: '#1a1a1a',
       marginBottom: 4,
     },
-    avoidDescription: {
+    healthDescription: {
       fontSize: getFontSize(14),
       color: '#555555',
-      lineHeight: getFontSize(20),
+      lineHeight: getFontSize(18),
+    },
+    healthTips: {
+      marginTop: 12,
+    },
+    healthTip: {
+      fontSize: getFontSize(12),
+      color: '#666666',
+      marginBottom: 4,
+      lineHeight: getFontSize(16),
     },
     eventCard: {
       backgroundColor: '#ffffff',
@@ -567,7 +545,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       marginBottom: 12,
     },
     eventTitle: {
-      fontSize: getFontSize(18),
+      fontSize: getFontSize(16),
       fontWeight: '700',
       color: '#1a1a1a',
       flex: 1,
@@ -581,7 +559,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     },
     participantsText: {
       color: '#ffffff',
-      fontSize: getFontSize(12),
+      fontSize: getFontSize(10),
       fontWeight: '600',
     },
     eventDescription: {
@@ -597,7 +575,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       marginBottom: 16,
     },
     eventDetail: {
-      fontSize: getFontSize(14),
+      fontSize: getFontSize(13),
       color: '#1a1a1a',
       marginBottom: 6,
       fontWeight: '500',
@@ -610,7 +588,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     },
     joinButtonText: {
       color: '#ffffff',
-      fontSize: getFontSize(16),
+      fontSize: getFontSize(14),
       fontWeight: '600',
     },
     helpContainer: {
@@ -640,127 +618,58 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       fontSize: 30,
     },
     helpTitle: {
-      fontSize: getFontSize(20),
+      fontSize: getFontSize(18),
       fontWeight: '700',
       color: '#1a1a1a',
       marginBottom: 12,
     },
     helpText: {
-      fontSize: getFontSize(16),
+      fontSize: getFontSize(14),
       color: '#555555',
       textAlign: 'center',
-      lineHeight: getFontSize(24),
+      lineHeight: getFontSize(20),
     },
     phoneNumber: {
-      fontSize: getFontSize(18),
+      fontSize: getFontSize(16),
       fontWeight: '700',
       color: '#3b82f6',
       marginTop: 8,
     },
-    inputContainer: {
-      marginBottom: 20,
-    },
-    inputLabel: {
-      fontSize: getFontSize(16),
-      color: '#1a1a1a',
-      fontWeight: '600',
-      marginBottom: 8,
-    },
-    textInput: {
-      borderWidth: 2,
-      borderColor: '#e9ecef',
-      borderRadius: 12,
-      padding: 16,
-      fontSize: getFontSize(16),
-      color: '#1a1a1a',
-      backgroundColor: '#ffffff',
-      minHeight: 56,
-    },
-    optionButton: {
-      borderWidth: 2,
-      borderColor: '#e9ecef',
-      borderRadius: 8,
-      paddingHorizontal: 16,
-      paddingVertical: 8,
-      backgroundColor: '#ffffff',
-    },
-    optionButtonActive: {
-      backgroundColor: '#22c55e',
-      borderColor: '#22c55e',
-    },
-    optionButtonText: {
-      fontSize: getFontSize(14),
-      color: '#1a1a1a',
-      fontWeight: '500',
-    },
-    optionButtonTextActive: {
-      color: '#ffffff',
-    },
-    checkboxOption: {
-      borderWidth: 2,
-      borderColor: '#e9ecef',
-      borderRadius: 8,
-      paddingHorizontal: 12,
-      paddingVertical: 6,
-      backgroundColor: '#ffffff',
-      margin: 2,
-    },
-    checkboxOptionActive: {
-      backgroundColor: '#3b82f6',
-      borderColor: '#3b82f6',
-    },
-    checkboxOptionText: {
-      fontSize: getFontSize(12),
-      color: '#1a1a1a',
-      fontWeight: '500',
-    },
-    checkboxOptionTextActive: {
-      color: '#ffffff',
-    },
-    tipCard: {
-      backgroundColor: '#f8f9fa',
-      borderRadius: 12,
-      padding: 16,
-      marginBottom: 12,
-      borderWidth: 2,
-      borderColor: '#e9ecef',
-    },
     retakeButton: {
       backgroundColor: '#8b5cf6',
-      borderRadius: 6,
-      paddingVertical: 10,
-      paddingHorizontal: 10,
-      marginTop: 8,
+      borderRadius: 8,
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      marginTop: 4,
       alignItems: 'center',
     },
     retakeButtonText: {
       color: '#ffffff',
-      fontSize: getFontSize(12),
+      fontSize: getFontSize(10),
       fontWeight: '600',
     },
     chatbotButton: {
-    position: 'absolute',
-    bottom: 5,
-    left: '50%',
-    marginLeft: -35, // half of the button width to center it
-    width: 70,
-    height: 70,
-    borderRadius: 30,
-    backgroundColor: '#3b82f6',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 5,
-  },
-  chatbotAvatar: {
-    width: 50,
-    height: 50,
-    borderRadius: 20,
-  },
-});
+      position: 'absolute',
+      bottom: 20,
+      right: 20,
+      width: 60,
+      height: 60,
+      borderRadius: 30,
+      backgroundColor: '#3b82f6',
+      justifyContent: 'center',
+      alignItems: 'center',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.3,
+      shadowRadius: 8,
+      elevation: 8,
+    },
+    chatbotAvatar: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+    },
+  });
 
   const FontSizeButtons = () => (
     <View style={styles.fontSizeContainer}>
@@ -773,6 +682,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
             fontSize === size && styles.fontSizeButtonActive,
           ]}
           onPress={() => setFontSize(size)}
+          accessibilityLabel={`Set text size to ${size}`}
         >
           <Text
             style={[
@@ -791,7 +701,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
   const HamburgerMenu = () => (
     <Modal
       visible={isMenuOpen}
-      animationType='none'
+      animationType='slide'
       transparent={true}
       onRequestClose={() => setIsMenuOpen(false)}
     >
@@ -809,24 +719,27 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
             <Text style={styles.menuSubtitle}>Navigate your health journey</Text>
           </View>
           
-          {navigationItems.map((item) => (
-            <TouchableOpacity
-              key={item.id}
-              style={[
-                styles.menuItem,
-                activeSection === item.id && styles.menuItemActive,
-              ]}
-              onPress={() => handleMenuItemPress(item.id)}
-            >
-              <Text style={styles.menuIcon}>{item.icon}</Text>
-              <Text style={[
-                styles.menuLabel,
-                activeSection === item.id && styles.menuLabelActive,
-              ]}>
-                {item.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
+          <ScrollView showsVerticalScrollIndicator={false}>
+            {navigationItems.map((item) => (
+              <TouchableOpacity
+                key={item.id}
+                style={[
+                  styles.menuItem,
+                  activeSection === item.id && styles.menuItemActive,
+                ]}
+                onPress={() => handleMenuItemPress(item.id)}
+                accessibilityLabel={`Navigate to ${item.label}`}
+              >
+                <Text style={styles.menuIcon}>{item.icon}</Text>
+                <Text style={[
+                  styles.menuLabel,
+                  activeSection === item.id && styles.menuLabelActive,
+                ]}>
+                  {item.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
         </View>
         
         <TouchableOpacity 
@@ -842,7 +755,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     <ScrollView showsVerticalScrollIndicator={false}>
       <Text style={styles.sectionTitle}>Your Health Dashboard</Text>
       <Text style={styles.sectionDescription}>
-        Here&#39;s how you&#39;re doing with your health goals
+        Here's how you're doing with your health goals
       </Text>
 
       <View style={styles.statsContainer}>
@@ -850,44 +763,39 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
           <View style={[styles.statIcon, { backgroundColor: '#22c55e20' }]}>
             <Text style={styles.statIconEmoji}>⭐</Text>
           </View>
-          <Text style={styles.statNumber}>{user.frailtyScore}</Text>
+          <Text style={styles.statNumber}>{user.frailtyScore || '0.0'}</Text>
           <Text style={styles.statLabel}>Wellness Score</Text>
         </View>
+
         <View style={styles.statCard}>
-          <View style={[styles.statIcon, { backgroundColor: '#22c55e20' }]}>
-            <Text style={styles.statIconEmoji}>📝</Text>
+          <View style={[styles.statIcon, { backgroundColor: '#8b5cf620' }]}>
+            <Text style={styles.statIconEmoji}>📋</Text>
           </View>
           <TouchableOpacity 
             style={styles.retakeButton}
             onPress={() => setShowFrailtyAssessment(true)}
+            accessibilityLabel="Take wellness assessment"
           >
-            <Text style={styles.retakeButtonText}>Retake Assessment</Text>
+            <Text style={styles.retakeButtonText}>Take Assessment</Text>
           </TouchableOpacity>
         </View>
+
         <View style={styles.statCard}>
           <View style={[styles.statIcon, { backgroundColor: '#3b82f620' }]}>
             <Text style={styles.statIconEmoji}>🎯</Text>
           </View>
-          <Text style={styles.statNumber}>{user.completedGoals}/{user.weeklyGoals}</Text>
+          <Text style={styles.statNumber}>{user.completedGoals || 0}/{user.weeklyGoals || 5}</Text>
           <Text style={styles.statLabel}>Weekly Goals</Text>
-        </View>
-
-        <View style={styles.statCard}>
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Daily Activity</Text>
-            <StepTracker />
-          </View>
         </View>
 
         <View style={styles.statCard}>
           <View style={[styles.statIcon, { backgroundColor: '#f59e0b20' }]}>
             <Text style={styles.statIconEmoji}>🔥</Text>
           </View>
-          <Text style={styles.statNumber}>{user.streakDays}</Text>
+          <Text style={styles.statNumber}>{user.streakDays || 0}</Text>
           <Text style={styles.statLabel}>Day Streak</Text>
         </View>
 
-        {/* Walking Time */}
         <View style={styles.statCard}>
           <View style={[styles.statIcon, { backgroundColor: '#10b98120' }]}>
             <Text style={styles.statIconEmoji}>⏱️</Text>
@@ -896,7 +804,6 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
           <Text style={styles.statLabel}>Walking Time</Text>
         </View>
 
-        {/* Steps */}
         <View style={styles.statCard}>
           <View style={[styles.statIcon, { backgroundColor: '#6366f120' }]}>
             <Text style={styles.statIconEmoji}>👟</Text>
@@ -906,74 +813,50 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
         </View>
       </View>
 
-      <HomeWorkouts
-  workouts={homeWorkouts}
-  onSelect={(workout) => alert(`Selected: ${workout.title}`)}
-/>
+      <View style={styles.statCard}>
+        <Text style={[styles.sectionTitle, { fontSize: getFontSize(18), marginBottom: 16 }]}>Daily Activity</Text>
+        <StepTracker />
+      </View>
 
-      {/* <HealthTips
-        tips={avoidFramework.slice(0, 3)}
-        onSelectTip={() => setActiveSection("health")}
-      /> */}
-
-      <Text style={[styles.sectionTitle, {marginTop:20}]}>Today&#39;s Activities</Text>
-      <Text style={styles.sectionDescription}>
-        Join others in your community
-      </Text>
-      
-      {communityEvents.slice(0, 2).map((event) => (
-        <View key={event.id} style={styles.eventCard}>
-          <View style={styles.eventHeader}>
-            <Text style={styles.eventTitle}>{event.title}</Text>
-            <View style={styles.participantsBadge}>
-              <Text style={styles.participantsText}>{event.participants} joining</Text>
-            </View>
-          </View>
-          <Text style={styles.eventDescription}>{event.description}</Text>
-          <View style={styles.eventDetails}>
-            <Text style={styles.eventDetail}>📍 {event.location}</Text>
-            <Text style={styles.eventDetail}>🕐 {event.date}</Text>
-            <Text style={styles.eventDetail}>💪 {event.difficulty}</Text>
-          </View>
-          <TouchableOpacity style={styles.joinButton}>
-            <Text style={styles.joinButtonText}>Join This Activity</Text>
-          </TouchableOpacity>
+      <View style={[styles.helpContainer, { backgroundColor: '#f0fdf4', borderColor: '#22c55e' }]}>
+        <View style={[styles.helpIcon, { backgroundColor: '#22c55e' }]}>
+          <Text style={[styles.helpIconEmoji, { color: '#ffffff' }]}>💪</Text>
         </View>
-      ))}
-    </ScrollView>
-  );
+        <Text style={styles.helpTitle}>Ready to Exercise?</Text>
+        <Text style={styles.helpText}>
+          Check out our home workouts designed specifically for seniors. Safe, effective exercises you can do anytime.
+        </Text>
+        <TouchableOpacity 
+          style={[styles.joinButton, { backgroundColor: '#22c55e', marginTop: 12 }]}
+          onPress={() => setActiveSection('workouts')}
+          accessibilityLabel="View home workouts"
+        >
+          <Text style={styles.joinButtonText}>View Home Workouts</Text>
+        </TouchableOpacity>
+      </View>
 
-  const renderHealthContent = () => (
-    <ScrollView showsVerticalScrollIndicator={false}>
-      <Text style={styles.sectionTitle}>Your Health Guide</Text>
-      <Text style={styles.sectionDescription}>
-        Five simple ways to stay healthy as you age
-      </Text>
-      
-      <View style={styles.avoidGrid}>
-        {avoidFramework.map((item) => (
-          <View key={item.id} style={[styles.avoidCard, { borderLeftColor: item.color, borderLeftWidth: 6 }]}>
-            <View style={[styles.avoidIcon, { backgroundColor: `${item.color}20` }]}>
-              <Text style={styles.avoidIconEmoji}>{item.icon}</Text>
-            </View>
-            <View style={styles.avoidTextContainer}>
-              <Text style={styles.avoidTitle}>{item.title}</Text>
-              <Text style={styles.avoidDescription}>{item.description}</Text>
-              {item.tips.map((tip, index) => (
-                <Text key={index} style={[styles.avoidDescription, { marginTop: 4, fontSize: getFontSize(12) }]}>
-                  ✓ {tip}
-                </Text>
-              ))}
-            </View>
-          </View>
-        ))}
+      <View style={[styles.helpContainer, { backgroundColor: '#eff6ff', borderColor: '#3b82f6' }]}>
+        <View style={[styles.helpIcon, { backgroundColor: '#3b82f6' }]}>
+          <Text style={[styles.helpIconEmoji, { color: '#ffffff' }]}>🚶‍♀️</Text>
+        </View>
+        <Text style={styles.helpTitle}>Join Community Activities</Text>
+        <Text style={styles.helpText}>
+          Connect with others through fun activities around Melbourne. From walking groups to cooking classes.
+        </Text>
+        <TouchableOpacity 
+          style={[styles.joinButton, { backgroundColor: '#3b82f6', marginTop: 12 }]}
+          onPress={() => setActiveSection('activities')}
+          accessibilityLabel="View community activities"
+        >
+          <Text style={styles.joinButtonText}>View Activities</Text>
+        </TouchableOpacity>
       </View>
     </ScrollView>
   );
 
-  const renderEventsContent = () => (
+  const renderActivitiesContent = () => (
     <ScrollView showsVerticalScrollIndicator={false}>
-      <Text style={styles.sectionTitle}>Activities For You</Text>
+      <Text style={styles.sectionTitle}>Community Activities</Text>
       <Text style={styles.sectionDescription}>
         Join fellow seniors in fun, healthy activities around Melbourne
       </Text>
@@ -992,8 +875,13 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
             <Text style={styles.eventDetail}>🕐 When: {event.date}</Text>
             <Text style={styles.eventDetail}>💪 Difficulty: {event.difficulty}</Text>
             <Text style={styles.eventDetail}>🏷️ Category: {event.category}</Text>
+            <Text style={styles.eventDetail}>⏱️ Duration: {event.duration}</Text>
           </View>
-          <TouchableOpacity style={styles.joinButton}>
+          <TouchableOpacity 
+            style={styles.joinButton}
+            onPress={() => alert(`Joining ${event.title}! We'll send you details soon.`)}
+            accessibilityLabel={`Join ${event.title} activity`}
+          >
             <Text style={styles.joinButtonText}>I Want to Join This Activity</Text>
           </TouchableOpacity>
         </View>
@@ -1001,11 +889,43 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     </ScrollView>
   );
 
+  const renderHealthContent = () => (
+    <ScrollView showsVerticalScrollIndicator={false}>
+      <Text style={styles.sectionTitle}>Your Health Guide</Text>
+      <Text style={styles.sectionDescription}>
+        Five simple ways to stay healthy as you age
+      </Text>
+      
+      <View style={styles.healthGrid}>
+        {healthTips.map((tip) => (
+          <View key={tip.id} style={[styles.healthCard, { borderLeftColor: tip.color }]}>
+            <View style={styles.healthHeader}>
+              <View style={[styles.healthIcon, { backgroundColor: `${tip.color}20` }]}>
+                <Text style={styles.healthIconEmoji}>{tip.icon}</Text>
+              </View>
+              <View style={styles.healthTextContainer}>
+                <Text style={styles.healthTitle}>{tip.title}</Text>
+                <Text style={styles.healthDescription}>{tip.description}</Text>
+              </View>
+            </View>
+            <View style={styles.healthTips}>
+              {tip.tips.map((tipItem, index) => (
+                <Text key={index} style={styles.healthTip}>
+                  ✓ {tipItem}
+                </Text>
+              ))}
+            </View>
+          </View>
+        ))}
+      </View>
+    </ScrollView>
+  );
+
   const renderHelpContent = () => (
     <ScrollView showsVerticalScrollIndicator={false}>
-      <Text style={styles.sectionTitle}>We&#39;re Here to Help</Text>
+      <Text style={styles.sectionTitle}>We're Here to Help</Text>
       <Text style={styles.sectionDescription}>
-        If you need help or have questions, we&#39;re here for you
+        If you need help or have questions, we're here for you
       </Text>
       
       <View style={styles.helpContainer}>
@@ -1026,19 +946,44 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
         </View>
         <Text style={styles.helpTitle}>Common Questions</Text>
         <Text style={styles.helpText}>
-          • How do I make text bigger? Use the &quot;Text Size&quot; buttons at the top{'\n\n'}
-          • How do I join activities? Tap &quot;Activities&quot; and choose what you like{'\n\n'}
+          • How do I make text bigger? Use the "Text Size" buttons at the top{'\n\n'}
+          • How do I join activities? Tap "Activities" and choose what you like{'\n\n'}
           • Is LiveWell free? Yes! Completely free for all seniors{'\n\n'}
-          • How do I sign out? Tap the red &quot;Sign Out&quot; button at the top
+          • How do I sign out? Tap the red "Sign Out" button at the top
         </Text>
+      </View>
+
+      <View style={[styles.helpContainer, { backgroundColor: '#eff6ff', borderColor: '#3b82f6' }]}>
+        <View style={[styles.helpIcon, { backgroundColor: '#3b82f6' }]}>
+          <Text style={[styles.helpIconEmoji, { color: '#ffffff' }]}>🤖</Text>
+        </View>
+        <Text style={styles.helpTitle}>Health Companion</Text>
+        <Text style={styles.helpText}>
+          Chat with our AI health companion for instant help with health questions, medication reminders, and wellness tips.
+        </Text>
+        <TouchableOpacity 
+          style={[styles.joinButton, { backgroundColor: '#3b82f6', marginTop: 12 }]}
+          onPress={() => setShowChatbot(true)}
+          accessibilityLabel="Open health companion chat"
+        >
+          <Text style={styles.joinButtonText}>Chat Now</Text>
+        </TouchableOpacity>
       </View>
     </ScrollView>
   );
 
   const renderContent = () => {
     switch (activeSection) {
+      case 'workouts': 
+        // Give full screen to EnhancedWorkoutSystem - don't wrap in content container
+        return (
+          <EnhancedWorkoutSystem 
+            frailtyLevel={Math.round(user.frailtyScore) || 2} 
+            userName={user.name}
+          />
+        );
+      case 'activities': return renderActivitiesContent();
       case 'health': return renderHealthContent();
-      case 'events': return renderEventsContent();
       case 'profile': return (
         <ProfileScreen
           user={user}
@@ -1060,6 +1005,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
             <TouchableOpacity 
               style={styles.hamburgerButton}
               onPress={() => setIsMenuOpen(true)}
+              accessibilityLabel="Open navigation menu"
             >
               <Text style={styles.hamburgerIcon}>☰</Text>
             </TouchableOpacity>
@@ -1083,6 +1029,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
             style={styles.logoutButton} 
             onPress={handleLogout}
             activeOpacity={0.7}
+            accessibilityLabel="Sign out of LiveWell"
           >
             <Text style={styles.logoutText}>Sign Out</Text>
           </TouchableOpacity>
@@ -1091,9 +1038,14 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
         <FontSizeButtons />
       </View>
 
-      <View style={styles.content}>
-        {renderContent()}
-      </View>
+      {/* Render content - workouts get full screen, others get content container */}
+      {activeSection === 'workouts' ? (
+        renderContent()
+      ) : (
+        <View style={styles.content}>
+          {renderContent()}
+        </View>
+      )}
 
       <HamburgerMenu />
 
@@ -1101,10 +1053,11 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       <TouchableOpacity 
         style={styles.chatbotButton} 
         onPress={() => {
-          setShowChatbot(false); // close if open, to reset
-          setTimeout(() => setShowChatbot(true), 10); // reopen after short delay to force remount
+          setShowChatbot(false);
+          setTimeout(() => setShowChatbot(true), 10);
         }}
         activeOpacity={0.8}
+        accessibilityLabel="Open health companion chat"
       >
         <Image
           source={require('../assets/images/chatbot-avatar.png')}
@@ -1121,18 +1074,33 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
         transparent={false}
       >
         <SafeAreaView style={{ flex: 1, backgroundColor: '#F6F4F0' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', padding: 12, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#eee' }}>
-            <TouchableOpacity onPress={() => setShowChatbot(false)} style={{ padding: 8, marginRight: 8 }}>
+          <View style={{ 
+            flexDirection: 'row', 
+            alignItems: 'center', 
+            padding: 12, 
+            backgroundColor: '#fff', 
+            borderBottomWidth: 1, 
+            borderColor: '#eee' 
+          }}>
+            <TouchableOpacity 
+              onPress={() => setShowChatbot(false)} 
+              style={{ padding: 8, marginRight: 8 }}
+              accessibilityLabel="Close health companion"
+            >
               <Text style={{ fontSize: 22, color: '#22c55e', fontWeight: 'bold' }}>Close</Text>
             </TouchableOpacity>
             <Text style={{ fontSize: 20, fontWeight: '700', color: '#1A1A1A' }}>Health Companion</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <ChatScreen key={user.email + '-' + showChatbot} email={user.email} passkey={user.passkey} fetchTrigger={showChatbot} />
+            <ChatScreen 
+              key={user.email + '-' + showChatbot} 
+              email={user.email} 
+              passkey={user.passkey} 
+              fetchTrigger={showChatbot} 
+            />
           </View>
         </SafeAreaView>
       </Modal>
-
     </SafeAreaView>
   );
 };

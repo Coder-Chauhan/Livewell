@@ -1,4 +1,4 @@
-// EnhancedWorkoutSystem.tsx - React Native version with research-backed exercises
+// EnhancedWorkoutSystem.js - Complete React Native version with full scrolling
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -7,7 +7,6 @@ import {
   Dimensions,
   Linking,
   Modal,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -365,7 +364,7 @@ const MONTHLY_PLANS = {
     week1: { frequency: "5 days", duration: "20-25 min", intensity: "Moderate" },
     week2: { frequency: "5 days", duration: "25-30 min", intensity: "Moderate-High" },
     week3: { frequency: "6 days", duration: "30-35 min", intensity: "High" },
-    week4: { frequency: "5 days", duration: "25-30 min", intensity: "Moderate" } // Recovery week
+    week4: { frequency: "5 days", duration: "25-30 min", intensity: "Moderate" }
   },
   1: {
     week1: { frequency: "4 days", duration: "15-20 min", intensity: "Low-Moderate" },
@@ -475,7 +474,7 @@ const EnhancedWorkoutSystem = ({ frailtyLevel = 2, userName = "User" }) => {
   };
 
   const renderExercises = () => (
-    <ScrollView style={styles.tabContent} showsVerticalScrollIndicator={false}>
+    <View>
       {/* Progress Summary */}
       <View style={styles.progressCard}>
         <Text style={styles.progressTitle}>Today's Progress</Text>
@@ -549,11 +548,11 @@ const EnhancedWorkoutSystem = ({ frailtyLevel = 2, userName = "User" }) => {
           </View>
         </View>
       ))}
-    </ScrollView>
+    </View>
   );
 
   const renderMonthlyPlan = () => (
-    <ScrollView style={styles.tabContent} showsVerticalScrollIndicator={false}>
+    <View>
       <Text style={styles.tabTitle}>📅 Monthly Exercise Plan</Text>
       
       {/* Week Selector */}
@@ -602,11 +601,11 @@ const EnhancedWorkoutSystem = ({ frailtyLevel = 2, userName = "User" }) => {
           <Text style={styles.safetyBold}>Safety Note:</Text> Always consult with your healthcare provider before starting any exercise program. Stop immediately if you experience pain, dizziness, or shortness of breath.
         </Text>
       </View>
-    </ScrollView>
+    </View>
   );
 
   const renderResearch = () => (
-    <ScrollView style={styles.tabContent} showsVerticalScrollIndicator={false}>
+    <View>
       <Text style={styles.tabTitle}>📖 Research Foundation</Text>
       
       <View style={styles.researchIntro}>
@@ -643,61 +642,104 @@ const EnhancedWorkoutSystem = ({ frailtyLevel = 2, userName = "User" }) => {
           • <Text style={styles.studyBold}>Cochrane Reviews:</Text> Exercise programs reduce fall rates by 23% in community-dwelling older adults
         </Text>
       </View>
-    </ScrollView>
+    </View>
   );
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.title}>🏋️‍♀️ Personalized Exercise Program</Text>
-        <View style={[
-          styles.frailtyBadge,
-          {backgroundColor: getFrailtyColor(frailtyLevel)}
-        ]}>
-          <Text style={styles.frailtyBadgeText}>
-            Frailty Level {frailtyLevel}: {currentLevel.name}
-          </Text>
-        </View>
-        <Text style={styles.subtitle}>{currentLevel.description}</Text>
-        <View style={styles.researchBadge}>
-          <Text style={styles.researchBadgeText}>
-            📚 Based on: {currentLevel.research}
-          </Text>
-        </View>
-      </View>
-
-      {/* Tab Navigation */}
-      <View style={styles.tabNavigation}>
-        {[
-          {key: 'exercises', label: '💪 Today\'s Exercises'},
-          {key: 'monthly-plan', label: '📅 Monthly Plan'},
-          {key: 'research', label: '📖 Research'}
-        ].map((tab) => (
-          <TouchableOpacity
-            key={tab.key}
-            style={[
-              styles.tabButton,
-              activeTab === tab.key && styles.tabButtonActive
-            ]}
-            onPress={() => setActiveTab(tab.key)}
-          >
-            <Text style={[
-              styles.tabButtonText,
-              activeTab === tab.key && styles.tabButtonTextActive
-            ]}>
-              {tab.label}
+    <View style={styles.container}>
+      {/* Single ScrollView for entire content */}
+      <ScrollView 
+        style={styles.scrollContainer}
+        showsVerticalScrollIndicator={false}
+        bounces={true}
+      >
+        {/* Header - now inside ScrollView */}
+        <View style={styles.header}>
+          <Text style={styles.title}>🏋️‍♀️ Personalized Exercise Program</Text>
+          <View style={[
+            styles.frailtyBadge,
+            {backgroundColor: getFrailtyColor(frailtyLevel)}
+          ]}>
+            <Text style={styles.frailtyBadgeText}>
+              Frailty Level {frailtyLevel}: {currentLevel.name}
             </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+          </View>
+          <Text style={styles.subtitle}>{currentLevel.description}</Text>
+          <View style={styles.researchBadge}>
+            <Text style={styles.researchBadgeText}>
+              📚 Based on: {currentLevel.research}
+            </Text>
+          </View>
+        </View>
 
-      {/* Tab Content */}
-      {activeTab === 'exercises' && renderExercises()}
-      {activeTab === 'monthly-plan' && renderMonthlyPlan()}
-      {activeTab === 'research' && renderResearch()}
+        {/* Tab Navigation - now inside ScrollView */}
+        <View style={styles.tabNavigation}>
+          {[
+            {key: 'exercises', label: '💪 Today\'s Exercises'},
+            {key: 'monthly-plan', label: '📅 Monthly Plan'},
+            {key: 'research', label: '📖 Research'}
+          ].map((tab) => (
+            <TouchableOpacity
+              key={tab.key}
+              style={[
+                styles.tabButton,
+                activeTab === tab.key && styles.tabButtonActive
+              ]}
+              onPress={() => setActiveTab(tab.key)}
+            >
+              <Text style={[
+                styles.tabButtonText,
+                activeTab === tab.key && styles.tabButtonTextActive
+              ]}>
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
 
-      {/* Workout Modal */}
+        {/* Tab Content - now inside ScrollView */}
+        <View style={styles.tabContent}>
+          {activeTab === 'exercises' && renderExercises()}
+          {activeTab === 'monthly-plan' && renderMonthlyPlan()}
+          {activeTab === 'research' && renderResearch()}
+        </View>
+
+        {/* Weekly Summary Footer - now inside ScrollView */}
+        <View style={styles.weeklySummary}>
+          <Text style={styles.weeklySummaryTitle}>📊 Weekly Exercise Summary</Text>
+          <View style={styles.summaryGrid}>
+            <View style={styles.summaryItem}>
+              <Text style={[styles.summaryNumber, {color: "#22c55e"}]}>
+                {completedToday.length * 7}
+              </Text>
+              <Text style={styles.summaryLabel}>This Week</Text>
+            </View>
+            <View style={styles.summaryItem}>
+              <Text style={[styles.summaryNumber, {color: "#3b82f6"}]}>
+                {monthlyPlan.week1.frequency}
+              </Text>
+              <Text style={styles.summaryLabel}>Frequency</Text>
+            </View>
+            <View style={styles.summaryItem}>
+              <Text style={[styles.summaryNumber, {color: "#8b5cf6"}]}>
+                {monthlyPlan.week1.duration}
+              </Text>
+              <Text style={styles.summaryLabel}>Duration</Text>
+            </View>
+            <View style={styles.summaryItem}>
+              <Text style={[styles.summaryNumber, {color: "#f59e0b"}]}>
+                {monthlyPlan.week1.intensity}
+              </Text>
+              <Text style={styles.summaryLabel}>Intensity</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Add some bottom padding for better scrolling */}
+        <View style={{ height: 20 }} />
+      </ScrollView>
+
+      {/* Workout Modal - stays outside ScrollView */}
       <Modal visible={!!currentWorkout} transparent animationType="slide">
         <View style={styles.modalOverlay}>
           <View style={styles.modalContainer}>
@@ -808,38 +850,7 @@ const EnhancedWorkoutSystem = ({ frailtyLevel = 2, userName = "User" }) => {
           </View>
         </View>
       </Modal>
-
-      {/* Weekly Summary Footer */}
-      <View style={styles.weeklySummary}>
-        <Text style={styles.weeklySummaryTitle}>📊 Weekly Exercise Summary</Text>
-        <View style={styles.summaryGrid}>
-          <View style={styles.summaryItem}>
-            <Text style={[styles.summaryNumber, {color: "#22c55e"}]}>
-              {completedToday.length * 7}
-            </Text>
-            <Text style={styles.summaryLabel}>This Week</Text>
-          </View>
-          <View style={styles.summaryItem}>
-            <Text style={[styles.summaryNumber, {color: "#3b82f6"}]}>
-              {monthlyPlan.week1.frequency}
-            </Text>
-            <Text style={styles.summaryLabel}>Frequency</Text>
-          </View>
-          <View style={styles.summaryItem}>
-            <Text style={[styles.summaryNumber, {color: "#8b5cf6"}]}>
-              {monthlyPlan.week1.duration}
-            </Text>
-            <Text style={styles.summaryLabel}>Duration</Text>
-          </View>
-          <View style={styles.summaryItem}>
-            <Text style={[styles.summaryNumber, {color: "#f59e0b"}]}>
-              {monthlyPlan.week1.intensity}
-            </Text>
-            <Text style={styles.summaryLabel}>Intensity</Text>
-          </View>
-        </View>
-      </View>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -849,13 +860,18 @@ const styles = StyleSheet.create({
     backgroundColor: "#f8fafc",
   },
   
-  // Header Styles
+  scrollContainer: {
+    flex: 1,
+  },
+  
+  // Header Styles - adjusted for inside ScrollView
   header: {
     backgroundColor: "#ffffff",
     padding: 20,
     alignItems: "center",
     borderBottomWidth: 1,
     borderBottomColor: "#e2e8f0",
+    marginBottom: 16,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
@@ -899,11 +915,11 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
 
-  // Tab Navigation
+  // Tab Navigation - adjusted for inside ScrollView
   tabNavigation: {
     backgroundColor: "#ffffff",
     flexDirection: "row",
-    margin: 16,
+    marginHorizontal: 16,
     borderRadius: 12,
     padding: 4,
     shadowColor: "#000",
@@ -911,6 +927,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
+    marginBottom: 16,
   },
   tabButton: {
     flex: 1,
@@ -932,9 +949,8 @@ const styles = StyleSheet.create({
     color: "#ffffff",
   },
 
-  // Tab Content
+  // Tab Content - adjusted for inside ScrollView
   tabContent: {
-    flex: 1,
     paddingHorizontal: 16,
   },
   tabTitle: {
@@ -1247,6 +1263,46 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
 
+  // Weekly Summary - adjusted for inside ScrollView  
+  weeklySummary: {
+    backgroundColor: "#ffffff",
+    padding: 16,
+    marginTop: 20,
+    marginHorizontal: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  weeklySummaryTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#1a202c",
+    textAlign: "center",
+    marginBottom: 12,
+  },
+  summaryGrid: {
+    flexDirection: "row",
+    justifyContent: "space-around",
+  },
+  summaryItem: {
+    alignItems: "center",
+  },
+  summaryNumber: {
+    fontSize: 20,
+    fontWeight: "700",
+    marginBottom: 4,
+  },
+  summaryLabel: {
+    fontSize: 12,
+    color: "#64748b",
+    textAlign: "center",
+  },
+
   // Modal Styles
   modalOverlay: {
     flex: 1,
@@ -1424,38 +1480,6 @@ const styles = StyleSheet.create({
   },
   safetyReminderBold: {
     fontWeight: "700",
-  },
-
-  // Weekly Summary
-  weeklySummary: {
-    backgroundColor: "#ffffff",
-    padding: 16,
-    borderTopWidth: 1,
-    borderTopColor: "#e2e8f0",
-  },
-  weeklySummaryTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#1a202c",
-    textAlign: "center",
-    marginBottom: 12,
-  },
-  summaryGrid: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-  },
-  summaryItem: {
-    alignItems: "center",
-  },
-  summaryNumber: {
-    fontSize: 20,
-    fontWeight: "700",
-    marginBottom: 4,
-  },
-  summaryLabel: {
-    fontSize: 12,
-    color: "#64748b",
-    textAlign: "center",
   },
 });
 
