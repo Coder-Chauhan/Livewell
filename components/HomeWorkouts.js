@@ -1,4 +1,4 @@
-// EnhancedWorkoutSystem.js - Complete React Native version with full scrolling
+// EnhancedWorkoutSystem.js - Complete React Native version with Dark Theme Support
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -202,19 +202,19 @@ const EXERCISE_DATABASE = {
     research: "Vivifrail Multicomponent Program, CDC Guidelines",
     exercises: [
       {
-        id: "chair_stand_assisted",
-        title: "Assisted Chair Stands",
-        description: "Use chair arms for support, focus on control",
+        id: "sit_to_stand",
+        title: "Sit-to-Stand",
+        description: "Chair rises, 2 sets of 8-10 reps, use arms if needed",
         category: "Strength",
-        durationSec: 40,
+        durationSec: 45,
         sets: 2,
-        reps: "5-8",
-        equipment: "Chair with arms",
+        reps: "8-10",
+        equipment: "Sturdy chair",
         icon: "🪑",
         color: "#f59e0b",
-        videoId: "STxS6cpbp_0",
-        intensity: "Low",
-        research: "CDC Steadi Program - reduces fall risk in high-risk adults"
+        videoId: "ITv-_BkcrD0",
+        intensity: "Low-Moderate",
+        research: "Otago Programme - 35% reduction in falls, 40% reduction in injuries"
       },
       {
         id: "seated_march",
@@ -227,7 +227,7 @@ const EXERCISE_DATABASE = {
         equipment: "Chair",
         icon: "🪑",
         color: "#6366f1",
-        videoId: "TnDjM90F-bQ",
+        videoId: "uoRVJBDEX60",
         intensity: "Low",
         research: "Maintains lower limb strength in frail populations"
       },
@@ -398,7 +398,7 @@ const MONTHLY_PLANS = {
   }
 };
 
-const EnhancedWorkoutSystem = ({ frailtyLevel = 2, userName = "User" }) => {
+const EnhancedWorkoutSystem = ({ frailtyLevel = 2, userName = "User", isDarkTheme = false }) => {
   const [currentWorkout, setCurrentWorkout] = useState(null);
   const [timeLeft, setTimeLeft] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
@@ -406,6 +406,18 @@ const EnhancedWorkoutSystem = ({ frailtyLevel = 2, userName = "User" }) => {
   const [activeTab, setActiveTab] = useState("exercises");
   const [completedToday, setCompletedToday] = useState([]);
   const progress = useRef(new Animated.Value(0)).current;
+
+  // Theme colors
+  const theme = {
+    background: isDarkTheme ? '#1a1a1a' : '#f8fafc',
+    cardBackground: isDarkTheme ? '#2d2d2d' : '#ffffff',
+    textPrimary: isDarkTheme ? '#ffffff' : '#1a202c',
+    textSecondary: isDarkTheme ? '#b0b0b0' : '#64748b',
+    textTertiary: isDarkTheme ? '#888888' : '#1a202c',
+    border: isDarkTheme ? '#404040' : '#e2e8f0',
+    borderLight: isDarkTheme ? '#333333' : '#f1f5f9',
+    shadow: isDarkTheme ? 0.3 : 0.1,
+  };
 
   const currentLevel = EXERCISE_DATABASE[frailtyLevel] || EXERCISE_DATABASE[2];
   const monthlyPlan = MONTHLY_PLANS[frailtyLevel] || MONTHLY_PLANS[2];
@@ -472,6 +484,635 @@ const EnhancedWorkoutSystem = ({ frailtyLevel = 2, userName = "User" }) => {
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
+
+  const styles = StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.background,
+    },
+    
+    scrollContainer: {
+      flex: 1,
+    },
+    
+    // Header Styles
+    header: {
+      backgroundColor: theme.cardBackground,
+      padding: 20,
+      alignItems: "center",
+      borderBottomWidth: 1,
+      borderBottomColor: theme.border,
+      marginBottom: 16,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: theme.shadow,
+      shadowRadius: 4,
+      elevation: 3,
+    },
+    title: {
+      fontSize: 24,
+      fontWeight: "700",
+      color: theme.textPrimary,
+      marginBottom: 8,
+      textAlign: "center",
+    },
+    frailtyBadge: {
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+      borderRadius: 20,
+      marginBottom: 8,
+    },
+    frailtyBadgeText: {
+      color: "#ffffff",
+      fontSize: 14,
+      fontWeight: "600",
+    },
+    subtitle: {
+      fontSize: 16,
+      color: theme.textSecondary,
+      textAlign: "center",
+      marginBottom: 8,
+      maxWidth: width - 40,
+    },
+    researchBadge: {
+      backgroundColor: isDarkTheme ? '#1a3a2a' : '#f0fdf4',
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 12,
+    },
+    researchBadgeText: {
+      fontSize: 12,
+      color: isDarkTheme ? '#86efac' : '#1e40af',
+      fontWeight: "500",
+    },
+
+    // Tab Navigation
+    tabNavigation: {
+      backgroundColor: theme.cardBackground,
+      flexDirection: "row",
+      marginHorizontal: 16,
+      borderRadius: 12,
+      padding: 4,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: theme.shadow,
+      shadowRadius: 4,
+      elevation: 3,
+      marginBottom: 16,
+    },
+    tabButton: {
+      flex: 1,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      borderRadius: 8,
+      alignItems: "center",
+    },
+    tabButtonActive: {
+      backgroundColor: "#3b82f6",
+    },
+    tabButtonText: {
+      fontSize: 12,
+      fontWeight: "500",
+      color: theme.textSecondary,
+      textAlign: "center",
+    },
+    tabButtonTextActive: {
+      color: "#ffffff",
+    },
+
+    // Tab Content
+    tabContent: {
+      paddingHorizontal: 16,
+    },
+    tabTitle: {
+      fontSize: 20,
+      fontWeight: "700",
+      color: theme.textPrimary,
+      textAlign: "center",
+      marginBottom: 20,
+    },
+
+    // Progress Card
+    progressCard: {
+      backgroundColor: theme.cardBackground,
+      borderRadius: 16,
+      padding: 20,
+      marginBottom: 20,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: theme.shadow,
+      shadowRadius: 4,
+      elevation: 3,
+    },
+    progressTitle: {
+      fontSize: 18,
+      fontWeight: "600",
+      color: theme.textPrimary,
+      textAlign: "center",
+      marginBottom: 16,
+    },
+    progressStats: {
+      flexDirection: "row",
+      justifyContent: "center",
+      alignItems: "center",
+      gap: 40,
+    },
+    progressStat: {
+      alignItems: "center",
+    },
+    progressNumber: {
+      fontSize: 32,
+      fontWeight: "700",
+      marginBottom: 4,
+    },
+    progressLabel: {
+      fontSize: 14,
+      color: theme.textSecondary,
+    },
+
+    // Exercise Cards
+    exerciseCard: {
+      backgroundColor: theme.cardBackground,
+      borderRadius: 16,
+      padding: 16,
+      marginBottom: 16,
+      borderWidth: 2,
+      borderColor: theme.border,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: theme.shadow,
+      shadowRadius: 4,
+      elevation: 3,
+    },
+    exerciseCardCompleted: {
+      borderColor: "#22c55e",
+      backgroundColor: isDarkTheme ? '#1a3a2a' : '#f0fdf4',
+    },
+    exerciseHeader: {
+      flexDirection: "row",
+      marginBottom: 16,
+    },
+    exerciseIcon: {
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      justifyContent: "center",
+      alignItems: "center",
+      marginRight: 16,
+    },
+    exerciseIconText: {
+      fontSize: 24,
+    },
+    exerciseInfo: {
+      flex: 1,
+    },
+    exerciseTitleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginBottom: 8,
+    },
+    exerciseTitle: {
+      fontSize: 18,
+      fontWeight: "700",
+      color: theme.textPrimary,
+      flex: 1,
+    },
+    completedBadge: {
+      backgroundColor: isDarkTheme ? '#166534' : '#dcfce7',
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 12,
+    },
+    completedBadgeText: {
+      fontSize: 10,
+      color: isDarkTheme ? '#86efac' : '#166534',
+      fontWeight: "600",
+    },
+    exerciseDescription: {
+      fontSize: 14,
+      color: theme.textSecondary,
+      marginBottom: 12,
+      lineHeight: 20,
+    },
+    exerciseTags: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+    },
+    tag: {
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 8,
+    },
+    categoryTag: {
+      backgroundColor: isDarkTheme ? '#1a3a2a' : '#f0fdf4',
+    },
+    intensityTag: {
+      backgroundColor: isDarkTheme ? '#3a2a1a' : '#fed7aa',
+    },
+    setsTag: {
+      backgroundColor: isDarkTheme ? '#2a1a3a' : '#e9d5ff',
+    },
+    tagText: {
+      fontSize: 10,
+      fontWeight: "600",
+      color: theme.textPrimary,
+    },
+    exerciseActions: {
+      flexDirection: "row",
+      gap: 12,
+    },
+    actionButton: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      borderRadius: 8,
+      gap: 8,
+    },
+    startButton: {
+      backgroundColor: "#3b82f6",
+    },
+    videoButton: {
+      backgroundColor: "#ef4444",
+    },
+    buttonText: {
+      color: "#ffffff",
+      fontSize: 14,
+      fontWeight: "600",
+    },
+
+    // Monthly Plan Styles
+    weekSelector: {
+      flexDirection: "row",
+      justifyContent: "center",
+      marginBottom: 24,
+      gap: 8,
+    },
+    weekButton: {
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+      borderRadius: 8,
+      backgroundColor: theme.borderLight,
+    },
+    weekButtonActive: {
+      backgroundColor: "#3b82f6",
+    },
+    weekButtonText: {
+      fontSize: 14,
+      fontWeight: "500",
+      color: theme.textSecondary,
+    },
+    weekButtonTextActive: {
+      color: "#ffffff",
+    },
+    planGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 12,
+      marginBottom: 24,
+    },
+    planCard: {
+      flex: 1,
+      minWidth: (width - 56) / 3,
+      backgroundColor: theme.cardBackground,
+      padding: 16,
+      borderRadius: 12,
+      alignItems: "center",
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: theme.shadow,
+      shadowRadius: 4,
+      elevation: 3,
+    },
+    planCardIcon: {
+      fontSize: 24,
+      marginBottom: 8,
+    },
+    planCardLabel: {
+      fontSize: 12,
+      color: theme.textSecondary,
+      marginBottom: 4,
+      textAlign: "center",
+    },
+    planCardValue: {
+      fontSize: 16,
+      fontWeight: "700",
+      color: theme.textPrimary,
+      textAlign: "center",
+    },
+
+    // Safety Notice
+    safetyNotice: {
+      backgroundColor: isDarkTheme ? '#3a2a1a' : '#fef3c7',
+      borderLeftWidth: 4,
+      borderLeftColor: "#f59e0b",
+      padding: 16,
+      borderRadius: 8,
+      flexDirection: "row",
+      alignItems: "flex-start",
+    },
+    safetyIconContainer: {
+      marginRight: 12,
+      marginTop: 2,
+    },
+    safetyText: {
+      flex: 1,
+      fontSize: 14,
+      color: isDarkTheme ? '#fcd34d' : '#92400e',
+      lineHeight: 20,
+    },
+    safetyBold: {
+      fontWeight: "700",
+    },
+
+    // Research Styles
+    researchIntro: {
+      borderLeftWidth: 4,
+      borderLeftColor: "#3b82f6",
+      paddingLeft: 16,
+      marginBottom: 24,
+    },
+    researchIntroTitle: {
+      fontSize: 18,
+      fontWeight: "600",
+      color: isDarkTheme ? '#93c5fd' : '#1e40af',
+      marginBottom: 8,
+    },
+    researchIntroText: {
+      fontSize: 14,
+      color: theme.textPrimary,
+      lineHeight: 20,
+    },
+    researchCard: {
+      backgroundColor: theme.borderLight,
+      padding: 16,
+      borderRadius: 12,
+      marginBottom: 16,
+    },
+    researchCardHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginBottom: 8,
+    },
+    researchExerciseIcon: {
+      fontSize: 20,
+      marginRight: 12,
+    },
+    researchExerciseTitle: {
+      fontSize: 16,
+      fontWeight: "600",
+      color: theme.textPrimary,
+    },
+    researchText: {
+      fontSize: 12,
+      color: theme.textSecondary,
+      fontStyle: "italic",
+      lineHeight: 18,
+    },
+    keyStudies: {
+      backgroundColor: isDarkTheme ? '#1a2a3a' : '#eff6ff',
+      padding: 16,
+      borderRadius: 12,
+      marginTop: 8,
+    },
+    keyStudiesTitle: {
+      fontSize: 16,
+      fontWeight: "600",
+      color: isDarkTheme ? '#93c5fd' : '#1e40af',
+      marginBottom: 12,
+    },
+    studyItem: {
+      fontSize: 14,
+      color: theme.textPrimary,
+      lineHeight: 20,
+      marginBottom: 8,
+    },
+    studyBold: {
+      fontWeight: "700",
+    },
+
+    // Weekly Summary  
+    weeklySummary: {
+      backgroundColor: theme.cardBackground,
+      padding: 16,
+      marginTop: 20,
+      marginHorizontal: 16,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: theme.border,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: theme.shadow,
+      shadowRadius: 4,
+      elevation: 3,
+    },
+    weeklySummaryTitle: {
+      fontSize: 16,
+      fontWeight: "600",
+      color: theme.textPrimary,
+      textAlign: "center",
+      marginBottom: 12,
+    },
+    summaryGrid: {
+      flexDirection: "row",
+      justifyContent: "space-around",
+    },
+    summaryItem: {
+      alignItems: "center",
+    },
+    summaryNumber: {
+      fontSize: 20,
+      fontWeight: "700",
+      marginBottom: 4,
+    },
+    summaryLabel: {
+      fontSize: 12,
+      color: theme.textSecondary,
+      textAlign: "center",
+    },
+
+    // Modal Styles
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: "rgba(0,0,0,0.6)",
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 20,
+    },
+    modalContainer: {
+      backgroundColor: theme.cardBackground,
+      borderRadius: 20,
+      padding: 24,
+      width: "100%",
+      maxWidth: 400,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 10 },
+      shadowOpacity: 0.3,
+      shadowRadius: 20,
+      elevation: 20,
+    },
+    modalHeader: {
+      alignItems: "center",
+      marginBottom: 24,
+    },
+    modalIcon: {
+      width: 80,
+      height: 80,
+      borderRadius: 40,
+      justifyContent: "center",
+      alignItems: "center",
+      marginBottom: 16,
+    },
+    modalIconText: {
+      fontSize: 40,
+    },
+    modalTitle: {
+      fontSize: 24,
+      fontWeight: "700",
+      color: theme.textPrimary,
+      textAlign: "center",
+      marginBottom: 8,
+    },
+    modalDescription: {
+      fontSize: 14,
+      color: theme.textSecondary,
+      textAlign: "center",
+      lineHeight: 20,
+      marginBottom: 16,
+    },
+    exerciseDetails: {
+      backgroundColor: theme.borderLight,
+      borderRadius: 12,
+      padding: 16,
+      marginBottom: 16,
+      width: "100%",
+    },
+    detailItem: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      marginBottom: 8,
+      flex: 0.5,
+    },
+    detailItemFull: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      marginBottom: 8,
+    },
+    detailLabel: {
+      fontSize: 14,
+      fontWeight: "500",
+      color: theme.textSecondary,
+    },
+    detailValue: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: theme.textPrimary,
+    },
+    youtubeButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: theme.cardBackground,
+      borderWidth: 1,
+      borderColor: "#ef4444",
+      paddingVertical: 12,
+      paddingHorizontal: 20,
+      borderRadius: 12,
+      marginBottom: 16,
+      gap: 8,
+    },
+    youtubeButtonText: {
+      fontSize: 16,
+      fontWeight: "600",
+      color: "#ef4444",
+    },
+
+    // Timer Styles
+    timerContainer: {
+      alignItems: "center",
+      marginBottom: 24,
+    },
+    timerText: {
+      fontSize: 48,
+      fontWeight: "700",
+      color: theme.textPrimary,
+      marginBottom: 8,
+    },
+    timerStatus: {
+      fontSize: 14,
+      color: theme.textSecondary,
+      marginBottom: 16,
+    },
+    progressBarContainer: {
+      width: "100%",
+      height: 8,
+      backgroundColor: theme.border,
+      borderRadius: 4,
+      overflow: "hidden",
+    },
+    progressBar: {
+      height: "100%",
+      borderRadius: 4,
+    },
+
+    // Control Buttons
+    controlButtons: {
+      flexDirection: "row",
+      gap: 12,
+      marginBottom: 16,
+    },
+    controlButton: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      borderRadius: 8,
+      gap: 8,
+    },
+    startControlButton: {
+      backgroundColor: "#22c55e",
+    },
+    pauseControlButton: {
+      backgroundColor: "#f59e0b",
+    },
+    resumeControlButton: {
+      backgroundColor: "#3b82f6",
+    },
+    stopControlButton: {
+      backgroundColor: "#ef4444",
+    },
+    controlButtonText: {
+      color: "#ffffff",
+      fontSize: 16,
+      fontWeight: "600",
+    },
+
+    // Safety Reminder in Modal
+    safetyReminder: {
+      backgroundColor: isDarkTheme ? '#3a2a1a' : '#fef3c7',
+      borderWidth: 1,
+      borderColor: isDarkTheme ? '#78350f' : '#fde68a',
+      borderRadius: 8,
+      padding: 12,
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 8,
+    },
+    safetyReminderText: {
+      flex: 1,
+      fontSize: 12,
+      color: isDarkTheme ? '#fcd34d' : '#92400e',
+      lineHeight: 16,
+    },
+    safetyReminderBold: {
+      fontWeight: "700",
+    },
+  });
 
   const renderExercises = () => (
     <View>
@@ -672,7 +1313,7 @@ const EnhancedWorkoutSystem = ({ frailtyLevel = 2, userName = "User" }) => {
           </View>
         </View>
 
-        {/* Tab Navigation - now inside ScrollView */}
+        {/* Tab Navigation */}
         <View style={styles.tabNavigation}>
           {[
             {key: 'exercises', label: '💪 Today\'s Exercises'},
@@ -697,14 +1338,14 @@ const EnhancedWorkoutSystem = ({ frailtyLevel = 2, userName = "User" }) => {
           ))}
         </View>
 
-        {/* Tab Content - now inside ScrollView */}
+        {/* Tab Content */}
         <View style={styles.tabContent}>
           {activeTab === 'exercises' && renderExercises()}
           {activeTab === 'monthly-plan' && renderMonthlyPlan()}
           {activeTab === 'research' && renderResearch()}
         </View>
 
-        {/* Weekly Summary Footer - now inside ScrollView */}
+        {/* Weekly Summary Footer */}
         <View style={styles.weeklySummary}>
           <Text style={styles.weeklySummaryTitle}>📊 Weekly Exercise Summary</Text>
           <View style={styles.summaryGrid}>
@@ -853,634 +1494,5 @@ const EnhancedWorkoutSystem = ({ frailtyLevel = 2, userName = "User" }) => {
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#f8fafc",
-  },
-  
-  scrollContainer: {
-    flex: 1,
-  },
-  
-  // Header Styles - adjusted for inside ScrollView
-  header: {
-    backgroundColor: "#ffffff",
-    padding: 20,
-    alignItems: "center",
-    borderBottomWidth: 1,
-    borderBottomColor: "#e2e8f0",
-    marginBottom: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "700",
-    color: "#1a202c",
-    marginBottom: 8,
-    textAlign: "center",
-  },
-  frailtyBadge: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    marginBottom: 8,
-  },
-  frailtyBadgeText: {
-    color: "#ffffff",
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  subtitle: {
-    fontSize: 16,
-    color: "#64748b",
-    textAlign: "center",
-    marginBottom: 8,
-    maxWidth: width - 40,
-  },
-  researchBadge: {
-    backgroundColor: "#f0fdf4",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-  },
-  researchBadgeText: {
-    fontSize: 12,
-    color: "#1e40af",
-    fontWeight: "500",
-  },
-
-  // Tab Navigation - adjusted for inside ScrollView
-  tabNavigation: {
-    backgroundColor: "#ffffff",
-    flexDirection: "row",
-    marginHorizontal: 16,
-    borderRadius: 12,
-    padding: 4,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-    marginBottom: 16,
-  },
-  tabButton: {
-    flex: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 8,
-    alignItems: "center",
-  },
-  tabButtonActive: {
-    backgroundColor: "#3b82f6",
-  },
-  tabButtonText: {
-    fontSize: 12,
-    fontWeight: "500",
-    color: "#64748b",
-    textAlign: "center",
-  },
-  tabButtonTextActive: {
-    color: "#ffffff",
-  },
-
-  // Tab Content - adjusted for inside ScrollView
-  tabContent: {
-    paddingHorizontal: 16,
-  },
-  tabTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#1a202c",
-    textAlign: "center",
-    marginBottom: 20,
-  },
-
-  // Progress Card
-  progressCard: {
-    backgroundColor: "#ffffff",
-    borderRadius: 16,
-    padding: 20,
-    marginBottom: 20,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  progressTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: "#1a202c",
-    textAlign: "center",
-    marginBottom: 16,
-  },
-  progressStats: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 40,
-  },
-  progressStat: {
-    alignItems: "center",
-  },
-  progressNumber: {
-    fontSize: 32,
-    fontWeight: "700",
-    marginBottom: 4,
-  },
-  progressLabel: {
-    fontSize: 14,
-    color: "#64748b",
-  },
-
-  // Exercise Cards
-  exerciseCard: {
-    backgroundColor: "#ffffff",
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 16,
-    borderWidth: 2,
-    borderColor: "#e2e8f0",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  exerciseCardCompleted: {
-    borderColor: "#22c55e",
-    backgroundColor: "#f0fdf4",
-  },
-  exerciseHeader: {
-    flexDirection: "row",
-    marginBottom: 16,
-  },
-  exerciseIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 16,
-  },
-  exerciseIconText: {
-    fontSize: 24,
-  },
-  exerciseInfo: {
-    flex: 1,
-  },
-  exerciseTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  exerciseTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#1a202c",
-    flex: 1,
-  },
-  completedBadge: {
-    backgroundColor: "#dcfce7",
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  completedBadgeText: {
-    fontSize: 10,
-    color: "#166534",
-    fontWeight: "600",
-  },
-  exerciseDescription: {
-    fontSize: 14,
-    color: "#64748b",
-    marginBottom: 12,
-    lineHeight: 20,
-  },
-  exerciseTags: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  tag: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  categoryTag: {
-    backgroundColor: "#f0fdf4",
-  },
-  intensityTag: {
-    backgroundColor: "#fed7aa",
-  },
-  setsTag: {
-    backgroundColor: "#e9d5ff",
-  },
-  tagText: {
-    fontSize: 10,
-    fontWeight: "600",
-    color: "#1a202c",
-  },
-  exerciseActions: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  actionButton: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    gap: 8,
-  },
-  startButton: {
-    backgroundColor: "#3b82f6",
-  },
-  videoButton: {
-    backgroundColor: "#ef4444",
-  },
-  buttonText: {
-    color: "#ffffff",
-    fontSize: 14,
-    fontWeight: "600",
-  },
-
-  // Monthly Plan Styles
-  weekSelector: {
-    flexDirection: "row",
-    justifyContent: "center",
-    marginBottom: 24,
-    gap: 8,
-  },
-  weekButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: "#f1f5f9",
-  },
-  weekButtonActive: {
-    backgroundColor: "#3b82f6",
-  },
-  weekButtonText: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: "#64748b",
-  },
-  weekButtonTextActive: {
-    color: "#ffffff",
-  },
-  planGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-    marginBottom: 24,
-  },
-  planCard: {
-    flex: 1,
-    minWidth: (width - 56) / 3,
-    backgroundColor: "#ffffff",
-    padding: 16,
-    borderRadius: 12,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  planCardIcon: {
-    fontSize: 24,
-    marginBottom: 8,
-  },
-  planCardLabel: {
-    fontSize: 12,
-    color: "#64748b",
-    marginBottom: 4,
-    textAlign: "center",
-  },
-  planCardValue: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#1a202c",
-    textAlign: "center",
-  },
-
-  // Safety Notice
-  safetyNotice: {
-    backgroundColor: "#fef3c7",
-    borderLeftWidth: 4,
-    borderLeftColor: "#f59e0b",
-    padding: 16,
-    borderRadius: 8,
-    flexDirection: "row",
-    alignItems: "flex-start",
-  },
-  safetyIconContainer: {
-    marginRight: 12,
-    marginTop: 2,
-  },
-  safetyText: {
-    flex: 1,
-    fontSize: 14,
-    color: "#92400e",
-    lineHeight: 20,
-  },
-  safetyBold: {
-    fontWeight: "700",
-  },
-
-  // Research Styles
-  researchIntro: {
-    borderLeftWidth: 4,
-    borderLeftColor: "#3b82f6",
-    paddingLeft: 16,
-    marginBottom: 24,
-  },
-  researchIntroTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: "#1e40af",
-    marginBottom: 8,
-  },
-  researchIntroText: {
-    fontSize: 14,
-    color: "#1a202c",
-    lineHeight: 20,
-  },
-  researchCard: {
-    backgroundColor: "#f8fafc",
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 16,
-  },
-  researchCardHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  researchExerciseIcon: {
-    fontSize: 20,
-    marginRight: 12,
-  },
-  researchExerciseTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#1a202c",
-  },
-  researchText: {
-    fontSize: 12,
-    color: "#64748b",
-    fontStyle: "italic",
-    lineHeight: 18,
-  },
-  keyStudies: {
-    backgroundColor: "#eff6ff",
-    padding: 16,
-    borderRadius: 12,
-    marginTop: 8,
-  },
-  keyStudiesTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#1e40af",
-    marginBottom: 12,
-  },
-  studyItem: {
-    fontSize: 14,
-    color: "#1a202c",
-    lineHeight: 20,
-    marginBottom: 8,
-  },
-  studyBold: {
-    fontWeight: "700",
-  },
-
-  // Weekly Summary - adjusted for inside ScrollView  
-  weeklySummary: {
-    backgroundColor: "#ffffff",
-    padding: 16,
-    marginTop: 20,
-    marginHorizontal: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#e2e8f0",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  weeklySummaryTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#1a202c",
-    textAlign: "center",
-    marginBottom: 12,
-  },
-  summaryGrid: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-  },
-  summaryItem: {
-    alignItems: "center",
-  },
-  summaryNumber: {
-    fontSize: 20,
-    fontWeight: "700",
-    marginBottom: 4,
-  },
-  summaryLabel: {
-    fontSize: 12,
-    color: "#64748b",
-    textAlign: "center",
-  },
-
-  // Modal Styles
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
-  },
-  modalContainer: {
-    backgroundColor: "#ffffff",
-    borderRadius: 20,
-    padding: 24,
-    width: "100%",
-    maxWidth: 400,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.3,
-    shadowRadius: 20,
-    elevation: 20,
-  },
-  modalHeader: {
-    alignItems: "center",
-    marginBottom: 24,
-  },
-  modalIcon: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  modalIconText: {
-    fontSize: 40,
-  },
-  modalTitle: {
-    fontSize: 24,
-    fontWeight: "700",
-    color: "#1a202c",
-    textAlign: "center",
-    marginBottom: 8,
-  },
-  modalDescription: {
-    fontSize: 14,
-    color: "#64748b",
-    textAlign: "center",
-    lineHeight: 20,
-    marginBottom: 16,
-  },
-  exerciseDetails: {
-    backgroundColor: "#f8fafc",
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
-    width: "100%",
-  },
-  detailItem: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 8,
-    flex: 0.5,
-  },
-  detailItemFull: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 8,
-  },
-  detailLabel: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: "#64748b",
-  },
-  detailValue: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#1a202c",
-  },
-  youtubeButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#ffffff",
-    borderWidth: 1,
-    borderColor: "#ef4444",
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 12,
-    marginBottom: 16,
-    gap: 8,
-  },
-  youtubeButtonText: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#ef4444",
-  },
-
-  // Timer Styles
-  timerContainer: {
-    alignItems: "center",
-    marginBottom: 24,
-  },
-  timerText: {
-    fontSize: 48,
-    fontWeight: "700",
-    color: "#1a202c",
-    marginBottom: 8,
-  },
-  timerStatus: {
-    fontSize: 14,
-    color: "#64748b",
-    marginBottom: 16,
-  },
-  progressBarContainer: {
-    width: "100%",
-    height: 8,
-    backgroundColor: "#e2e8f0",
-    borderRadius: 4,
-    overflow: "hidden",
-  },
-  progressBar: {
-    height: "100%",
-    borderRadius: 4,
-  },
-
-  // Control Buttons
-  controlButtons: {
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 16,
-  },
-  controlButton: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    gap: 8,
-  },
-  startControlButton: {
-    backgroundColor: "#22c55e",
-  },
-  pauseControlButton: {
-    backgroundColor: "#f59e0b",
-  },
-  resumeControlButton: {
-    backgroundColor: "#3b82f6",
-  },
-  stopControlButton: {
-    backgroundColor: "#ef4444",
-  },
-  controlButtonText: {
-    color: "#ffffff",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-
-  // Safety Reminder in Modal
-  safetyReminder: {
-    backgroundColor: "#fef3c7",
-    borderWidth: 1,
-    borderColor: "#fde68a",
-    borderRadius: 8,
-    padding: 12,
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-  },
-  safetyReminderText: {
-    flex: 1,
-    fontSize: 12,
-    color: "#92400e",
-    lineHeight: 16,
-  },
-  safetyReminderBold: {
-    fontWeight: "700",
-  },
-});
 
 export default EnhancedWorkoutSystem;

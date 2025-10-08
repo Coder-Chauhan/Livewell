@@ -15,7 +15,7 @@ import {
 
 const { width } = Dimensions.get('window');
 
-const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
+const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack, isDarkTheme = false }) => {
   const [fontSize, setFontSize] = useState('normal');
   const [isEditing, setIsEditing] = useState(false);
   const [editedProfile, setEditedProfile] = useState({
@@ -34,6 +34,21 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
     fallHistory: user.fallHistory || 'no',
     livingSituation: user.livingSituation || 'independent',
   });
+
+  // Theme colors
+  const theme = {
+    background: isDarkTheme ? '#1a1a1a' : '#f8f9fa',
+    cardBackground: isDarkTheme ? '#2d2d2d' : '#ffffff',
+    textPrimary: isDarkTheme ? '#ffffff' : '#1a1a1a',
+    textSecondary: isDarkTheme ? '#b0b0b0' : '#666666',
+    textTertiary: isDarkTheme ? '#888888' : '#333333',
+    border: isDarkTheme ? '#404040' : '#e9ecef',
+    borderLight: isDarkTheme ? '#333333' : '#f8f9fa',
+    inputBackground: isDarkTheme ? '#1a1a1a' : '#ffffff',
+    shadow: isDarkTheme ? 0.3 : 0.1,
+    accent: '#22c55e',
+    accentBlue: '#3b82f6',
+  };
 
   const API_BASE_URL = 'https://mws-apim-test-01.azure-api.net/v1';
   const subscriptionKey = process.env.EXPO_PUBLIC_APIM_KEY || '8d7144a492ab484b982f92b12525ec6f';
@@ -80,7 +95,6 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
 
       await updateProfileAPI(payload);
 
-      // Update the user object with the new profile data
       const updatedUser = { ...user, ...editedProfile };
       
       if (onUpdateUser) {
@@ -156,12 +170,307 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
 
   const personalizedTips = generatePersonalizedTips();
 
+  const styles = StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.background,
+    },
+    scrollContainer: {
+      flex: 1,
+      padding: 20,
+    },
+    headerRow: { 
+      flexDirection: 'row', 
+      justifyContent: 'space-between', 
+      padding: 20, 
+      backgroundColor: theme.cardBackground, 
+      alignItems: 'center',
+      borderBottomWidth: 1,
+      borderBottomColor: theme.border,
+    },
+    headerTitle: { 
+      fontSize: 20, 
+      fontWeight: '700',
+      color: theme.textPrimary,
+    },
+    editButton: {
+      backgroundColor: theme.accent,
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+      borderRadius: 8,
+    },
+    editButtonText: {
+      color: '#fff',
+      fontWeight: '600',
+      fontSize: 14,
+    },
+
+    sectionTitle: { 
+      fontSize: 18, 
+      fontWeight: '700', 
+      marginBottom: 8,
+      color: theme.textPrimary,
+    },
+    sectionDescription: { 
+      color: theme.textSecondary, 
+      marginBottom: 16 
+    },
+
+    eventCard: { 
+      backgroundColor: theme.cardBackground, 
+      padding: 20, 
+      borderRadius: 16, 
+      marginBottom: 16, 
+      borderWidth: 2, 
+      borderColor: theme.border,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: theme.shadow,
+      shadowRadius: 4,
+      elevation: 3,
+    },
+    avatarCircle: { 
+      backgroundColor: theme.accent, 
+      borderRadius: 40, 
+      width: 80, 
+      height: 80, 
+      justifyContent: 'center', 
+      alignItems: 'center', 
+      marginBottom: 12 
+    },
+    avatarLetter: { 
+      color: '#fff', 
+      fontWeight: '700' 
+    },
+    avoidTitle: { 
+      fontSize: 20, 
+      fontWeight: '700', 
+      marginTop: 8,
+      color: theme.textPrimary,
+    },
+    avoidDescription: { 
+      color: theme.textSecondary, 
+      marginTop: 4 
+    },
+
+    flexRow: { 
+      flexDirection: 'row', 
+      justifyContent: 'space-between' 
+    },
+    wrapRow: { 
+      flexDirection: 'row', 
+      flexWrap: 'wrap' 
+    },
+
+    eventTitle: { 
+      fontSize: 16, 
+      fontWeight: '700', 
+      marginBottom: 12,
+      color: theme.textPrimary,
+    },
+    eventDetails: { 
+      marginTop: 8 
+    },
+    eventDetail: { 
+      marginBottom: 8, 
+      color: theme.textTertiary,
+      lineHeight: 20,
+    },
+
+    inputContainer: { 
+      marginBottom: 16 
+    },
+    inputLabel: { 
+      fontWeight: '600', 
+      marginBottom: 8,
+      color: theme.textPrimary,
+    },
+    textInput: { 
+      borderWidth: 2, 
+      borderColor: theme.border, 
+      borderRadius: 12, 
+      padding: 16, 
+      backgroundColor: theme.inputBackground,
+      minHeight: 56,
+      color: theme.textPrimary,
+    },
+
+    optionButton:{ 
+      borderWidth: 2, 
+      borderColor: theme.border, 
+      borderRadius: 8, 
+      paddingVertical: 10, 
+      paddingHorizontal: 16, 
+      marginRight: 8, 
+      marginBottom: 8,
+      backgroundColor: theme.cardBackground,
+    },
+    optionButtonActive: { 
+      backgroundColor: theme.accent, 
+      borderColor: theme.accent 
+    },
+    optionButtonText: { 
+      color: theme.textTertiary,
+      fontWeight: '500',
+    },
+    optionButtonTextActive: { 
+      color: '#fff' 
+    },
+
+    checkboxOption: { 
+      borderWidth: 2, 
+      borderColor: theme.border, 
+      borderRadius: 8, 
+      paddingVertical: 8, 
+      paddingHorizontal: 12, 
+      marginRight: 8, 
+      marginBottom: 8,
+      backgroundColor: theme.cardBackground,
+    },
+    checkboxOptionActive: { 
+      backgroundColor: theme.accentBlue, 
+      borderColor: theme.accentBlue 
+    },
+    checkboxOptionText: { 
+      color: theme.textTertiary,
+      fontWeight: '500',
+      fontSize: 12,
+    },
+    checkboxOptionTextActive: { 
+      color: '#fff' 
+    },
+
+    tipCard: { 
+      backgroundColor: theme.borderLight, 
+      padding: 16, 
+      borderRadius: 12, 
+      marginBottom: 12, 
+      borderLeftWidth: 4, 
+      borderLeftColor: '#f59e0b',
+      borderWidth: 1,
+      borderColor: theme.border,
+    },
+
+    statsContainer: { 
+      flexDirection: 'row', 
+      justifyContent: 'space-between', 
+      marginTop: 12,
+      gap: 12,
+    },
+    statCard: { 
+      flex: 1, 
+      backgroundColor: theme.cardBackground, 
+      borderRadius: 16, 
+      padding: 16, 
+      alignItems: 'center', 
+      borderWidth: 2, 
+      borderColor: theme.border,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: theme.shadow,
+      shadowRadius: 4,
+      elevation: 3,
+    },
+    statIcon: { 
+      borderRadius: 25, 
+      width: 50, 
+      height: 50, 
+      justifyContent: 'center', 
+      alignItems: 'center', 
+      marginBottom: 8 
+    },
+    statIconEmoji: { 
+      fontSize: 20 
+    },
+    statNumber: { 
+      fontSize: 18, 
+      fontWeight: '700',
+      color: theme.textPrimary,
+      marginBottom: 4,
+    },
+    statLabel: { 
+      color: theme.textSecondary, 
+      fontSize: 12,
+      textAlign: 'center',
+    },
+
+    helpContainer: { 
+      backgroundColor: isDarkTheme ? '#1a3a2a' : '#f0fdf4', 
+      padding: 20, 
+      borderRadius: 16, 
+      alignItems: 'center', 
+      marginTop: 12,
+      borderWidth: 2,
+      borderColor: theme.accent,
+    },
+    helpIcon: { 
+      backgroundColor: theme.accent, 
+      padding: 12, 
+      borderRadius: 30, 
+      marginBottom: 12 
+    },
+    helpIconEmoji: { 
+      fontSize: 20,
+      color: '#fff',
+    },
+    helpTitle: { 
+      fontWeight: '700', 
+      fontSize: 16, 
+      marginBottom: 8,
+      color: theme.textPrimary,
+    },
+    helpText: { 
+      color: theme.textTertiary, 
+      textAlign: 'center',
+      lineHeight: 20,
+    },
+
+    // Bottom Button Styles
+    bottomButtonContainer: {
+      position: 'absolute',
+      bottom: 0,
+      left: 0,
+      right: 0,
+      backgroundColor: theme.cardBackground,
+      padding: 20,
+      paddingBottom: Platform.OS === 'ios' ? 34 : 20,
+      flexDirection: 'row',
+      gap: 12,
+      borderTopWidth: 1,
+      borderTopColor: theme.border,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: -2 },
+      shadowOpacity: theme.shadow,
+      shadowRadius: 4,
+      elevation: 5,
+    },
+    bottomButton: {
+      flex: 1,
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      borderRadius: 8,
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: 44,
+    },
+    cancelButton: {
+      backgroundColor: '#6b7280',
+    },
+    saveButton: {
+      backgroundColor: theme.accent,
+    },
+    bottomButtonText: {
+      color: '#fff',
+      fontWeight: '600',
+      fontSize: 14,
+    },
+  });
+
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.headerRow}>
         <Text style={[styles.headerTitle, { fontSize: getFontSize(20) }]}>My Profile</Text>
-        {/* Only show Edit button in header when NOT editing */}
         {!isEditing && (
           <TouchableOpacity 
             style={styles.editButton} 
@@ -211,7 +520,8 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
                   style={[styles.textInput, { fontSize: getFontSize(14) }]} 
                   value={editedProfile.name} 
                   onChangeText={(t) => setEditedProfile(p => ({...p, name: t}))} 
-                  placeholder="Enter your full name" 
+                  placeholder="Enter your full name"
+                  placeholderTextColor={theme.textSecondary}
                 />
               </View>
 
@@ -222,7 +532,8 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
                   value={editedProfile.email} 
                   onChangeText={(t) => setEditedProfile(p => ({...p, email: t}))} 
                   placeholder="Enter your email" 
-                  keyboardType="email-address" 
+                  keyboardType="email-address"
+                  placeholderTextColor={theme.textSecondary}
                 />
               </View>
 
@@ -233,7 +544,8 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
                   value={editedProfile.phoneNumber} 
                   onChangeText={(t) => setEditedProfile(p => ({...p, phoneNumber: t}))} 
                   placeholder="Enter your phone number" 
-                  keyboardType="phone-pad" 
+                  keyboardType="phone-pad"
+                  placeholderTextColor={theme.textSecondary}
                 />
               </View>
 
@@ -245,7 +557,8 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
                     value={editedProfile.age?.toString()} 
                     onChangeText={(t) => setEditedProfile(p => ({...p, age: t}))} 
                     placeholder="Age" 
-                    keyboardType="numeric" 
+                    keyboardType="numeric"
+                    placeholderTextColor={theme.textSecondary}
                   />
                 </View>
 
@@ -256,7 +569,8 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
                     value={editedProfile.height?.toString()} 
                     onChangeText={(t) => setEditedProfile(p => ({...p, height: t}))} 
                     placeholder="Height" 
-                    keyboardType="numeric" 
+                    keyboardType="numeric"
+                    placeholderTextColor={theme.textSecondary}
                   />
                 </View>
 
@@ -267,7 +581,8 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
                     value={editedProfile.weight?.toString()} 
                     onChangeText={(t) => setEditedProfile(p => ({...p, weight: t}))} 
                     placeholder="Weight" 
-                    keyboardType="numeric" 
+                    keyboardType="numeric"
+                    placeholderTextColor={theme.textSecondary}
                   />
                 </View>
               </View>
@@ -403,7 +718,8 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
                     ...p, 
                     emergencyContact: { ...p.emergencyContact, name: t }
                   }))} 
-                  placeholder="Enter emergency contact name" 
+                  placeholder="Enter emergency contact name"
+                  placeholderTextColor={theme.textSecondary}
                 />
               </View>
 
@@ -418,6 +734,7 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
                   }))} 
                   placeholder="Enter emergency contact phone" 
                   keyboardType="phone-pad"
+                  placeholderTextColor={theme.textSecondary}
                 />
               </View>
             </View>
@@ -439,7 +756,7 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
           )}
         </View>
 
-        {/* Emergency Contact - Show in both modes */}
+        {/* Emergency Contact */}
         <View style={styles.eventCard}>
           <Text style={[styles.eventTitle, { fontSize: getFontSize(16) }]}>Emergency Contact</Text>
           <View style={styles.eventDetails}>
@@ -452,7 +769,7 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
           </View>
         </View>
 
-        {/* Personalized Health Tips - Only show when not editing */}
+        {/* Personalized Health Tips */}
         {!isEditing && personalizedTips.length > 0 && (
           <View style={styles.eventCard}>
             <Text style={[styles.eventTitle, { fontSize: getFontSize(16) }]}>
@@ -481,7 +798,7 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
           </View>
         )}
 
-        {/* Account Progress - Only show when not editing */}
+        {/* Account Progress */}
         {!isEditing && (
           <>
             <Text style={[styles.sectionTitle, { fontSize: getFontSize(18) }]}>Your Progress</Text>
@@ -519,7 +836,7 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
           </>
         )}
 
-        {/* Help Section - Only show when not editing */}
+        {/* Help Section */}
         {!isEditing && (
           <View style={styles.helpContainer}>
             <View style={styles.helpIcon}>
@@ -534,7 +851,7 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
         )}
       </ScrollView>
 
-      {/* Fixed Bottom Buttons - Only show when editing */}
+      {/* Fixed Bottom Buttons */}
       {isEditing && (
         <View style={styles.bottomButtonContainer}>
           <TouchableOpacity 
@@ -554,301 +871,5 @@ const ProfileScreen = ({ user, onUpdateUser, onLogout, onBack }) => {
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f8f9fa',
-  },
-  scrollContainer: {
-    flex: 1,
-    padding: 20,
-  },
-  headerRow: { 
-    flexDirection: 'row', 
-    justifyContent: 'space-between', 
-    padding: 20, 
-    backgroundColor: '#fff', 
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e9ecef',
-  },
-  headerTitle: { 
-    fontSize: 20, 
-    fontWeight: '700',
-    color: '#1a1a1a',
-  },
-  editButton: {
-    backgroundColor: '#22c55e',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  editButtonText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 14,
-  },
-
-  sectionTitle: { 
-    fontSize: 18, 
-    fontWeight: '700', 
-    marginBottom: 8,
-    color: '#1a1a1a',
-  },
-  sectionDescription: { 
-    color: '#666', 
-    marginBottom: 16 
-  },
-
-  eventCard: { 
-    backgroundColor: '#fff', 
-    padding: 20, 
-    borderRadius: 16, 
-    marginBottom: 16, 
-    borderWidth: 2, 
-    borderColor: '#e9ecef',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  avatarCircle: { 
-    backgroundColor: '#22c55e', 
-    borderRadius: 40, 
-    width: 80, 
-    height: 80, 
-    justifyContent: 'center', 
-    alignItems: 'center', 
-    marginBottom: 12 
-  },
-  avatarLetter: { 
-    color: '#fff', 
-    fontWeight: '700' 
-  },
-  avoidTitle: { 
-    fontSize: 20, 
-    fontWeight: '700', 
-    marginTop: 8,
-    color: '#1a1a1a',
-  },
-  avoidDescription: { 
-    color: '#666', 
-    marginTop: 4 
-  },
-
-  flexRow: { 
-    flexDirection: 'row', 
-    justifyContent: 'space-between' 
-  },
-  wrapRow: { 
-    flexDirection: 'row', 
-    flexWrap: 'wrap' 
-  },
-
-  eventTitle: { 
-    fontSize: 16, 
-    fontWeight: '700', 
-    marginBottom: 12,
-    color: '#1a1a1a',
-  },
-  eventDetails: { 
-    marginTop: 8 
-  },
-  eventDetail: { 
-    marginBottom: 8, 
-    color: '#333',
-    lineHeight: 20,
-  },
-
-  inputContainer: { 
-    marginBottom: 16 
-  },
-  inputLabel: { 
-    fontWeight: '600', 
-    marginBottom: 8,
-    color: '#1a1a1a',
-  },
-  textInput: { 
-    borderWidth: 2, 
-    borderColor: '#e9ecef', 
-    borderRadius: 12, 
-    padding: 16, 
-    backgroundColor: '#fff',
-    minHeight: 56,
-    color: '#1a1a1a',
-  },
-
-  optionButtonActive: { 
-    backgroundColor: '#22c55e', 
-    borderColor: '#22c55e' 
-  },
-  optionButtonText: { 
-    color: '#333',
-    fontWeight: '500',
-  },
-  optionButtonTextActive: { 
-    color: '#fff' 
-  },
-
-  checkboxOption: { 
-    borderWidth: 2, 
-    borderColor: '#e9ecef', 
-    borderRadius: 8, 
-    paddingVertical: 8, 
-    paddingHorizontal: 12, 
-    marginRight: 8, 
-    marginBottom: 8,
-    backgroundColor: '#fff',
-  },
-  checkboxOptionActive: { 
-    backgroundColor: '#3b82f6', 
-    borderColor: '#3b82f6' 
-  },
-  checkboxOptionText: { 
-    color: '#333',
-    fontWeight: '500',
-    fontSize: 12,
-  },
-  checkboxOptionTextActive: { 
-    color: '#fff' 
-  },
-
-  tipCard: { 
-    backgroundColor: '#f8f9fa', 
-    padding: 16, 
-    borderRadius: 12, 
-    marginBottom: 12, 
-    borderLeftWidth: 4, 
-    borderLeftColor: '#f59e0b',
-    borderWidth: 1,
-    borderColor: '#e9ecef',
-  },
-
-  statsContainer: { 
-    flexDirection: 'row', 
-    justifyContent: 'space-between', 
-    marginTop: 12,
-    gap: 12,
-  },
-  statCard: { 
-    flex: 1, 
-    backgroundColor: '#fff', 
-    borderRadius: 16, 
-    padding: 16, 
-    alignItems: 'center', 
-    borderWidth: 2, 
-    borderColor: '#e9ecef',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  statIcon: { 
-    borderRadius: 25, 
-    width: 50, 
-    height: 50, 
-    justifyContent: 'center', 
-    alignItems: 'center', 
-    marginBottom: 8 
-  },
-  statIconEmoji: { 
-    fontSize: 20 
-  },
-  statNumber: { 
-    fontSize: 18, 
-    fontWeight: '700',
-    color: '#1a1a1a',
-    marginBottom: 4,
-  },
-  statLabel: { 
-    color: '#666', 
-    fontSize: 12,
-    textAlign: 'center',
-  },
-
-  helpContainer: { 
-    backgroundColor: '#f0fdf4', 
-    padding: 20, 
-    borderRadius: 16, 
-    alignItems: 'center', 
-    marginTop: 12,
-    borderWidth: 2,
-    borderColor: '#22c55e',
-  },
-  helpIcon: { 
-    backgroundColor: '#22c55e', 
-    padding: 12, 
-    borderRadius: 30, 
-    marginBottom: 12 
-  },
-  helpIconEmoji: { 
-    fontSize: 20,
-    color: '#fff',
-  },
-  helpTitle: { 
-    fontWeight: '700', 
-    fontSize: 16, 
-    marginBottom: 8,
-    color: '#1a1a1a',
-  },
-  helpText: { 
-    color: '#555', 
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-
-  // Bottom Button Styles
-  bottomButtonContainer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: '#fff',
-    padding: 20,
-    paddingBottom: Platform.OS === 'ios' ? 34 : 20, // Account for safe area
-    flexDirection: 'row',
-    gap: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#e9ecef',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 5,
-  },
-  bottomButton: {
-    flex: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 44,
-  },
-  cancelButton: {
-    backgroundColor: '#6b7280',
-  },
-  saveButton: {
-    backgroundColor: '#22c55e',
-  },
-  bottomButtonText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 14,
-  },
-   optionButton:{ 
-    borderWidth: 2, 
-    borderColor: '#e9ecef', 
-    borderRadius: 8, 
-    paddingVertical: 10, 
-    paddingHorizontal: 16, 
-    marginRight: 8, 
-    marginBottom: 8,
-    backgroundColor: '#fff',
-  }
-});
 
 export default ProfileScreen;

@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import EnhancedWorkoutSystem from "./HomeWorkouts";
+import { useCallback, useEffect, useState } from 'react';
+import LeaderboardScreen from './LeaderboardScreen';
 
 import {
   Alert,
@@ -14,8 +14,10 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import Icon from 'react-native-vector-icons/FontAwesome6';
 import ChatScreen from './chatbot/ChatScreen';
 import FrailtyAssessmentScreen from './FrailtyAssessment';
+import EnhancedWorkoutSystem from "./HomeWorkouts";
 import ProfileScreen from './ProfileScreen.js';
 import StepTracker from './StepTracker';
 
@@ -27,6 +29,35 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showFrailtyAssessment, setShowFrailtyAssessment] = useState(false);
   const [showChatbot, setShowChatbot] = useState(false);
+  const [isDarkTheme, setIsDarkTheme] = useState(false);
+
+  // Load theme preference on mount
+  useEffect(() => {
+    // In a real app, you'd load this from AsyncStorage
+    // For now, it will reset on app restart
+  }, []);
+
+  const toggleTheme = () => {
+    setIsDarkTheme(!isDarkTheme);
+    // In a real app, save to AsyncStorage here
+  };
+
+  // Theme colors
+  const theme = {
+    background: isDarkTheme ? '#1a1a1a' : '#f8f9fa',
+    cardBackground: isDarkTheme ? '#2d2d2d' : '#ffffff',
+    headerBackground: isDarkTheme ? '#2d2d2d' : '#ffffff',
+    textPrimary: isDarkTheme ? '#ffffff' : '#1a1a1a',
+    textSecondary: isDarkTheme ? '#b0b0b0' : '#666666',
+    textTertiary: isDarkTheme ? '#888888' : '#555555',
+    border: isDarkTheme ? '#404040' : '#e9ecef',
+    borderLight: isDarkTheme ? '#333333' : '#f8f9fa',
+    accent: '#22c55e',
+    accentBlue: '#3b82f6',
+    accentPurple: '#8b5cf6',
+    accentOrange: '#f59e0b',
+    accentRed: '#ef4444',
+  };
 
   const getFontSize = useCallback((baseSize) => {
     const multiplier = fontSize === 'extra-large' ? 1.4 : fontSize === 'large' ? 1.2 : 1;
@@ -52,33 +83,17 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
   };
 
   const navigationItems = [
-    { id: 'home', label: 'Home', icon: '🏠' },
-    { id: 'workouts', label: 'Home Workouts', icon: '💪' },
-    { id: 'activities', label: 'Activities', icon: '🚶‍♀️' },
-    { id: 'health', label: 'Health Tips', icon: '💡' },
-    { id: 'profile', label: 'Profile', icon: '👤' },
-    { id: 'help', label: 'Help', icon: '❓' }
+    { id: 'home', label: 'Home', iconName: 'house', iconType: 'solid' },
+    { id: 'workouts', label: 'Home Workouts', iconName: 'dumbbell', iconType: 'solid' },
+    { id: 'activities', label: 'Activities', iconName: 'person-walking', iconType: 'solid' },
+    { id: 'health', label: 'Health Tips', iconName: 'lightbulb', iconType: 'solid' },
+    { id: 'profile', label: 'Profile', iconName: 'user', iconType: 'solid' },
+    { id: 'help', label: 'Help', iconName: 'circle-question', iconType: 'solid' },
+    { id: 'leaderboard', label: 'Leaderboard', iconName: 'trophy', iconType: 'solid' }
   ];
 
   const handleFrailtyAssessmentComplete = (results) => {
     console.log('Frailty assessment completed:', results);
-    
-    const updatedUser = {
-      ...user,
-      frailtyScore: results.frailtyScore,
-      frailtyCategory: results.frailtyCategory,
-      lastAssessment: results.completedAt,
-    };
-    
-    if (onUpdateUser) {
-      onUpdateUser(updatedUser);
-    }
-    
-    setShowFrailtyAssessment(false);
-    
-    if (typeof window !== 'undefined') {
-      window.alert(`Assessment completed! Your wellness score is ${results.frailtyScore}/5.0`);
-    }
   };
 
   if (showFrailtyAssessment) {
@@ -201,18 +216,18 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
   const styles = StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: '#f8f9fa',
+      backgroundColor: theme.background,
     },
     header: {
-      backgroundColor: '#ffffff',
-      paddingTop: Platform.OS === 'ios' ? 0 : 30,
+      backgroundColor: theme.headerBackground,
+      paddingTop: Platform.OS === 'ios' ? 0 : 52,
       paddingBottom: 20,
       paddingHorizontal: 20,
       borderBottomWidth: 2,
-      borderBottomColor: '#e9ecef',
+      borderBottomColor: theme.border,
       shadowColor: '#000',
       shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.1,
+      shadowOpacity: isDarkTheme ? 0.3 : 0.1,
       shadowRadius: 4,
       elevation: 3,
     },
@@ -228,20 +243,19 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       flex: 1,
     },
     hamburgerButton: {
-      backgroundColor: '#f8f9fa',
+      backgroundColor: theme.borderLight,
       borderRadius: 12,
       padding: 12,
-      marginRight: 16,
       minWidth: 48,
       minHeight: 48,
       justifyContent: 'center',
       alignItems: 'center',
       borderWidth: 2,
-      borderColor: '#e9ecef',
+      borderColor: theme.border,
     },
     hamburgerIcon: {
       fontSize: 24,
-      color: '#1a1a1a',
+      color: theme.textPrimary,
       fontWeight: 'bold',
     },
     logoContainer: {
@@ -267,17 +281,17 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     title: {
       fontSize: getFontSize(24),
       fontWeight: '700',
-      color: '#1a1a1a',
+      color: theme.textPrimary,
       marginBottom: 2,
     },
     welcomeText: {
       fontSize: getFontSize(14),
-      color: '#666666',
+      color: theme.textSecondary,
     },
     logoutButton: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: '#ef4444',
+      backgroundColor: theme.accentRed,
       paddingHorizontal: 16,
       paddingVertical: 12,
       borderRadius: 12,
@@ -296,34 +310,46 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       flexDirection: 'row',
       justifyContent: 'center',
       alignItems: 'center',
-      backgroundColor: '#f8f9fa',
+      backgroundColor: theme.borderLight,
       borderRadius: 12,
       padding: 12,
       borderWidth: 1,
-      borderColor: '#e9ecef',
+      borderColor: theme.border,
     },
     fontSizeLabel: {
       fontSize: getFontSize(14),
-      color: '#666666',
+      color: theme.textSecondary,
       marginRight: 12,
     },
     fontSizeButton: {
       borderWidth: 2,
-      borderColor: '#22c55e',
+      borderColor: theme.accent,
       borderRadius: 6,
       paddingHorizontal: 12,
       paddingVertical: 6,
       marginHorizontal: 3,
     },
     fontSizeButtonActive: {
-      backgroundColor: '#22c55e',
+      backgroundColor: theme.accent,
     },
     fontSizeButtonText: {
-      color: '#1a1a1a',
+      color: theme.textPrimary,
       fontWeight: '600',
     },
     fontSizeButtonTextActive: {
       color: '#ffffff',
+    },
+    themeToggleButton: {
+      backgroundColor: theme.borderLight,
+      borderRadius: 12,
+      padding: 12,
+      borderWidth: 2,
+      borderColor: theme.border,
+      marginLeft: 12,
+      minWidth: 48,
+      minHeight: 48,
+      justifyContent: 'center',
+      alignItems: 'center',
     },
     menuOverlay: {
       flex: 1,
@@ -331,7 +357,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       flexDirection: 'row',
     },
     menuContainer: {
-      backgroundColor: '#ffffff',
+      backgroundColor: theme.cardBackground,
       width: '80%',
       height: '100%',
       paddingTop: Platform.OS === 'ios' ? 60 : 30,
@@ -344,7 +370,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     },
     menuHeader: {
       borderBottomWidth: 2,
-      borderBottomColor: '#e9ecef',
+      borderBottomColor: theme.border,
       paddingBottom: 20,
       marginBottom: 20,
       alignItems: 'center',
@@ -362,20 +388,20 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     menuTitle: {
       fontSize: getFontSize(24),
       fontWeight: '700',
-      color: '#1a1a1a',
+      color: theme.textPrimary,
       marginBottom: 8,
     },
     menuSubtitle: {
       fontSize: getFontSize(14),
-      color: '#666666',
+      color: theme.textSecondary,
       textAlign: 'center',
     },
     menuItem: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: '#ffffff',
+      backgroundColor: theme.cardBackground,
       borderWidth: 2,
-      borderColor: '#e9ecef',
+      borderColor: theme.border,
       borderRadius: 12,
       padding: 16,
       marginBottom: 12,
@@ -387,8 +413,8 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       elevation: 2,
     },
     menuItemActive: {
-      backgroundColor: '#22c55e',
-      borderColor: '#22c55e',
+      backgroundColor: theme.accent,
+      borderColor: theme.accent,
     },
     menuIcon: {
       fontSize: 24,
@@ -399,11 +425,14 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     menuLabel: {
       fontSize: getFontSize(16),
       fontWeight: '600',
-      color: '#1a1a1a',
+      color: theme.textPrimary,
       flex: 1,
     },
     menuLabelActive: {
       color: '#ffffff',
+    },
+    signOutLabel: {
+      color: theme.accentRed,
     },
     closeMenuArea: {
       flex: 1,
@@ -415,13 +444,13 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     sectionTitle: {
       fontSize: getFontSize(24),
       fontWeight: '700',
-      color: '#1a1a1a',
+      color: theme.textPrimary,
       textAlign: 'center',
       marginBottom: 12,
     },
     sectionDescription: {
       fontSize: getFontSize(16),
-      color: '#555555',
+      color: theme.textTertiary,
       textAlign: 'center',
       marginBottom: 24,
       lineHeight: getFontSize(22),
@@ -435,15 +464,15 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     statCard: {
       flex: 1,
       minWidth: (width - 72) / 2,
-      backgroundColor: '#ffffff',
+      backgroundColor: theme.cardBackground,
       borderRadius: 16,
       padding: 16,
       alignItems: 'center',
       borderWidth: 2,
-      borderColor: '#e9ecef',
+      borderColor: theme.border,
       shadowColor: '#000',
       shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.1,
+      shadowOpacity: isDarkTheme ? 0.3 : 0.1,
       shadowRadius: 4,
       elevation: 3,
     },
@@ -461,12 +490,12 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     statNumber: {
       fontSize: getFontSize(24),
       fontWeight: '700',
-      color: '#1a1a1a',
+      color: theme.textPrimary,
       marginBottom: 4,
     },
     statLabel: {
       fontSize: getFontSize(12),
-      color: '#666666',
+      color: theme.textSecondary,
       textAlign: 'center',
     },
     healthGrid: {
@@ -474,15 +503,15 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       marginBottom: 32,
     },
     healthCard: {
-      backgroundColor: '#ffffff',
+      backgroundColor: theme.cardBackground,
       borderRadius: 16,
       padding: 20,
       borderWidth: 2,
-      borderColor: '#e9ecef',
+      borderColor: theme.border,
       borderLeftWidth: 6,
       shadowColor: '#000',
       shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.1,
+      shadowOpacity: isDarkTheme ? 0.3 : 0.1,
       shadowRadius: 4,
       elevation: 3,
     },
@@ -508,12 +537,12 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     healthTitle: {
       fontSize: getFontSize(16),
       fontWeight: '700',
-      color: '#1a1a1a',
+      color: theme.textPrimary,
       marginBottom: 4,
     },
     healthDescription: {
       fontSize: getFontSize(14),
-      color: '#555555',
+      color: theme.textTertiary,
       lineHeight: getFontSize(18),
     },
     healthTips: {
@@ -521,20 +550,20 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     },
     healthTip: {
       fontSize: getFontSize(12),
-      color: '#666666',
+      color: theme.textSecondary,
       marginBottom: 4,
       lineHeight: getFontSize(16),
     },
     eventCard: {
-      backgroundColor: '#ffffff',
+      backgroundColor: theme.cardBackground,
       borderRadius: 16,
       padding: 20,
       marginBottom: 16,
       borderWidth: 2,
-      borderColor: '#e9ecef',
+      borderColor: theme.border,
       shadowColor: '#000',
       shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.1,
+      shadowOpacity: isDarkTheme ? 0.3 : 0.1,
       shadowRadius: 4,
       elevation: 3,
     },
@@ -547,12 +576,12 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     eventTitle: {
       fontSize: getFontSize(16),
       fontWeight: '700',
-      color: '#1a1a1a',
+      color: theme.textPrimary,
       flex: 1,
       marginRight: 12,
     },
     participantsBadge: {
-      backgroundColor: '#22c55e',
+      backgroundColor: theme.accent,
       borderRadius: 12,
       paddingHorizontal: 12,
       paddingVertical: 6,
@@ -564,24 +593,24 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     },
     eventDescription: {
       fontSize: getFontSize(14),
-      color: '#555555',
+      color: theme.textTertiary,
       marginBottom: 16,
       lineHeight: getFontSize(20),
     },
     eventDetails: {
-      backgroundColor: '#f8f9fa',
+      backgroundColor: theme.borderLight,
       borderRadius: 12,
       padding: 16,
       marginBottom: 16,
     },
     eventDetail: {
       fontSize: getFontSize(13),
-      color: '#1a1a1a',
+      color: theme.textPrimary,
       marginBottom: 6,
       fontWeight: '500',
     },
     joinButton: {
-      backgroundColor: '#22c55e',
+      backgroundColor: theme.accent,
       borderRadius: 12,
       padding: 16,
       alignItems: 'center',
@@ -592,21 +621,21 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       fontWeight: '600',
     },
     helpContainer: {
-      backgroundColor: '#ffffff',
+      backgroundColor: theme.cardBackground,
       borderRadius: 16,
       padding: 24,
       alignItems: 'center',
       borderWidth: 2,
-      borderColor: '#e9ecef',
+      borderColor: theme.border,
       marginBottom: 16,
       shadowColor: '#000',
       shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.1,
+      shadowOpacity: isDarkTheme ? 0.3 : 0.1,
       shadowRadius: 4,
       elevation: 3,
     },
     helpIcon: {
-      backgroundColor: '#3b82f6',
+      backgroundColor: theme.accentBlue,
       borderRadius: 30,
       width: 60,
       height: 60,
@@ -620,23 +649,23 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     helpTitle: {
       fontSize: getFontSize(18),
       fontWeight: '700',
-      color: '#1a1a1a',
+      color: theme.textPrimary,
       marginBottom: 12,
     },
     helpText: {
       fontSize: getFontSize(14),
-      color: '#555555',
+      color: theme.textTertiary,
       textAlign: 'center',
       lineHeight: getFontSize(20),
     },
     phoneNumber: {
       fontSize: getFontSize(16),
       fontWeight: '700',
-      color: '#3b82f6',
+      color: theme.accentBlue,
       marginTop: 8,
     },
     retakeButton: {
-      backgroundColor: '#8b5cf6',
+      backgroundColor: theme.accentPurple,
       borderRadius: 8,
       paddingVertical: 8,
       paddingHorizontal: 12,
@@ -655,7 +684,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       width: 60,
       height: 60,
       borderRadius: 30,
-      backgroundColor: '#3b82f6',
+      backgroundColor: theme.accentBlue,
       justifyContent: 'center',
       alignItems: 'center',
       shadowColor: '#000',
@@ -668,6 +697,14 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
       width: 40,
       height: 40,
       borderRadius: 20,
+    },
+    dailyActivityCard: {
+      marginBottom: 16,
+    },
+    menuIconFA: {
+      marginRight: 16,
+      minWidth: 32,
+      textAlign: 'center',
     },
   });
 
@@ -695,6 +732,20 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
           </Text>
         </TouchableOpacity>
       ))}
+      
+      {/* Theme Toggle Button */}
+      <TouchableOpacity
+        style={styles.themeToggleButton}
+        onPress={toggleTheme}
+        accessibilityLabel={`Switch to ${isDarkTheme ? 'light' : 'dark'} theme`}
+      >
+        <Icon 
+          name={isDarkTheme ? 'sun' : 'moon'} 
+          size={20} 
+          color={isDarkTheme ? '#f59e0b' : '#6366f1'}
+          solid
+        />
+      </TouchableOpacity>
     </View>
   );
 
@@ -730,7 +781,13 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
                 onPress={() => handleMenuItemPress(item.id)}
                 accessibilityLabel={`Navigate to ${item.label}`}
               >
-                <Text style={styles.menuIcon}>{item.icon}</Text>
+                <Icon 
+                  name={item.iconName} 
+                  size={24} 
+                  color={activeSection === item.id ? '#ffffff' : theme.textPrimary}
+                  solid={item.iconType === 'solid'}
+                  style={styles.menuIconFA}
+                />
                 <Text style={[
                   styles.menuLabel,
                   activeSection === item.id && styles.menuLabelActive,
@@ -739,6 +796,24 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
                 </Text>
               </TouchableOpacity>
             ))}
+            
+            {/* Sign Out Button in Menu */}
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={handleLogout}
+              accessibilityLabel="Sign out of LiveWell"
+            >
+              <Icon 
+                name="right-from-bracket" 
+                size={24} 
+                color="#ef4444"
+                solid={true}
+                style={styles.menuIconFA}
+              />
+              <Text style={[styles.menuLabel, styles.signOutLabel]}>
+                Sign Out
+              </Text>
+            </TouchableOpacity>
           </ScrollView>
         </View>
         
@@ -784,7 +859,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
           <View style={[styles.statIcon, { backgroundColor: '#3b82f620' }]}>
             <Text style={styles.statIconEmoji}>🎯</Text>
           </View>
-          <Text style={styles.statNumber}>{user.completedGoals || 0}/{user.weeklyGoals || 5}</Text>
+          <Text style={styles.statNumber}>{0}/{3}</Text>
           <Text style={styles.statLabel}>Weekly Goals</Text>
         </View>
 
@@ -808,18 +883,18 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
           <View style={[styles.statIcon, { backgroundColor: '#6366f120' }]}>
             <Text style={styles.statIconEmoji}>👟</Text>
           </View>
-          <Text style={styles.statNumber}>{user.steps || 0}</Text>
+          <Text style={styles.statNumber}>{0}</Text>
           <Text style={styles.statLabel}>Steps Today</Text>
         </View>
       </View>
 
-      <View style={styles.statCard}>
+      <View style={[styles.statCard, styles.dailyActivityCard]}>
         <Text style={[styles.sectionTitle, { fontSize: getFontSize(18), marginBottom: 16 }]}>Daily Activity</Text>
         <StepTracker />
       </View>
 
-      <View style={[styles.helpContainer, { backgroundColor: '#f0fdf4', borderColor: '#22c55e' }]}>
-        <View style={[styles.helpIcon, { backgroundColor: '#22c55e' }]}>
+      <View style={[styles.helpContainer, { backgroundColor: isDarkTheme ? '#1a3a2a' : '#f0fdf4', borderColor: theme.accent }]}>
+        <View style={[styles.helpIcon, { backgroundColor: theme.accent }]}>
           <Text style={[styles.helpIconEmoji, { color: '#ffffff' }]}>💪</Text>
         </View>
         <Text style={styles.helpTitle}>Ready to Exercise?</Text>
@@ -827,7 +902,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
           Check out our home workouts designed specifically for seniors. Safe, effective exercises you can do anytime.
         </Text>
         <TouchableOpacity 
-          style={[styles.joinButton, { backgroundColor: '#22c55e', marginTop: 12 }]}
+          style={[styles.joinButton, { backgroundColor: theme.accent, marginTop: 12 }]}
           onPress={() => setActiveSection('workouts')}
           accessibilityLabel="View home workouts"
         >
@@ -835,8 +910,8 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
         </TouchableOpacity>
       </View>
 
-      <View style={[styles.helpContainer, { backgroundColor: '#eff6ff', borderColor: '#3b82f6' }]}>
-        <View style={[styles.helpIcon, { backgroundColor: '#3b82f6' }]}>
+      <View style={[styles.helpContainer, { backgroundColor: isDarkTheme ? '#1a2a3a' : '#eff6ff', borderColor: theme.accentBlue }]}>
+        <View style={[styles.helpIcon, { backgroundColor: theme.accentBlue }]}>
           <Text style={[styles.helpIconEmoji, { color: '#ffffff' }]}>🚶‍♀️</Text>
         </View>
         <Text style={styles.helpTitle}>Join Community Activities</Text>
@@ -844,7 +919,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
           Connect with others through fun activities around Melbourne. From walking groups to cooking classes.
         </Text>
         <TouchableOpacity 
-          style={[styles.joinButton, { backgroundColor: '#3b82f6', marginTop: 12 }]}
+          style={[styles.joinButton, { backgroundColor: theme.accentBlue, marginTop: 12 }]}
           onPress={() => setActiveSection('activities')}
           accessibilityLabel="View community activities"
         >
@@ -940,21 +1015,22 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
         <Text style={styles.helpText}>Monday to Friday, 9 AM to 5 PM</Text>
       </View>
 
-      <View style={[styles.helpContainer, { backgroundColor: '#f0fdf4', borderColor: '#22c55e' }]}>
-        <View style={[styles.helpIcon, { backgroundColor: '#22c55e' }]}>
+      <View style={[styles.helpContainer, { backgroundColor: isDarkTheme ? '#1a3a2a' : '#f0fdf4', borderColor: theme.accent }]}>
+        <View style={[styles.helpIcon, { backgroundColor: theme.accent }]}>
           <Text style={[styles.helpIconEmoji, { color: '#ffffff' }]}>❓</Text>
         </View>
         <Text style={styles.helpTitle}>Common Questions</Text>
         <Text style={styles.helpText}>
           • How do I make text bigger? Use the "Text Size" buttons at the top{'\n\n'}
+          • How do I change theme? Tap the sun/moon icon{'\n\n'}
           • How do I join activities? Tap "Activities" and choose what you like{'\n\n'}
           • Is LiveWell free? Yes! Completely free for all seniors{'\n\n'}
           • How do I sign out? Tap the red "Sign Out" button at the top
         </Text>
       </View>
 
-      <View style={[styles.helpContainer, { backgroundColor: '#eff6ff', borderColor: '#3b82f6' }]}>
-        <View style={[styles.helpIcon, { backgroundColor: '#3b82f6' }]}>
+      <View style={[styles.helpContainer, { backgroundColor: isDarkTheme ? '#1a2a3a' : '#eff6ff', borderColor: theme.accentBlue }]}>
+        <View style={[styles.helpIcon, { backgroundColor: theme.accentBlue }]}>
           <Text style={[styles.helpIconEmoji, { color: '#ffffff' }]}>🤖</Text>
         </View>
         <Text style={styles.helpTitle}>Health Companion</Text>
@@ -962,7 +1038,7 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
           Chat with our AI health companion for instant help with health questions, medication reminders, and wellness tips.
         </Text>
         <TouchableOpacity 
-          style={[styles.joinButton, { backgroundColor: '#3b82f6', marginTop: 12 }]}
+          style={[styles.joinButton, { backgroundColor: theme.accentBlue, marginTop: 12 }]}
           onPress={() => setShowChatbot(true)}
           accessibilityLabel="Open health companion chat"
         >
@@ -975,11 +1051,11 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
   const renderContent = () => {
     switch (activeSection) {
       case 'workouts': 
-        // Give full screen to EnhancedWorkoutSystem - don't wrap in content container
         return (
           <EnhancedWorkoutSystem 
             frailtyLevel={Math.round(user.frailtyScore) || 2} 
             userName={user.name}
+            isDarkTheme={isDarkTheme}
           />
         );
       case 'activities': return renderActivitiesContent();
@@ -990,9 +1066,17 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
           onUpdateUser={onUpdateUser}
           onLogout={onLogout}
           onBack={() => setActiveSection('home')}
+          isDarkTheme={isDarkTheme}
         />
       );
       case 'help': return renderHelpContent();
+      case 'leaderboard': return (
+        <LeaderboardScreen 
+          user={user} 
+          onBack={() => setActiveSection('home')} 
+          isDarkTheme={isDarkTheme}
+        />
+      );
       default: return renderHomeContent();
     }
   };
@@ -1001,44 +1085,25 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerTop}>
-          <View style={styles.leftSection}>
-            <TouchableOpacity 
-              style={styles.hamburgerButton}
-              onPress={() => setIsMenuOpen(true)}
-              accessibilityLabel="Open navigation menu"
-            >
-              <Text style={styles.hamburgerIcon}>☰</Text>
-            </TouchableOpacity>
-            
-            <View style={styles.logoContainer}>
-              <View style={styles.logo}>
-                <Image
-                  source={require('../assets/images/Logo.png')}
-                  style={styles.logoImage}
-                  resizeMode="contain"
-                />
-              </View>
-              <View style={styles.headerText}>
-                <Text style={styles.title}>LiveWell</Text>
-                <Text style={styles.welcomeText}>Welcome back, {user.name}!</Text>
-              </View>
+          <View style={styles.logoSection}>
+            <View style={styles.headerText}>
+              <Text style={styles.title}>LiveWell</Text>
+              <Text style={styles.welcomeText}>Welcome back, {user.name}!</Text>
             </View>
           </View>
           
           <TouchableOpacity 
-            style={styles.logoutButton} 
-            onPress={handleLogout}
-            activeOpacity={0.7}
-            accessibilityLabel="Sign out of LiveWell"
+            style={styles.hamburgerButton}
+            onPress={() => setIsMenuOpen(true)}
+            accessibilityLabel="Open navigation menu"
           >
-            <Text style={styles.logoutText}>Sign Out</Text>
+            <Text style={styles.hamburgerIcon}>☰</Text>
           </TouchableOpacity>
         </View>
 
         <FontSizeButtons />
       </View>
 
-      {/* Render content - workouts get full screen, others get content container */}
       {activeSection === 'workouts' ? (
         renderContent()
       ) : (
@@ -1049,7 +1114,6 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
 
       <HamburgerMenu />
 
-      {/* Chatbot Floater Button */}
       <TouchableOpacity 
         style={styles.chatbotButton} 
         onPress={() => {
@@ -1066,30 +1130,29 @@ const HomeScreen = ({ user, onLogout, onUpdateUser }) => {
         />
       </TouchableOpacity>
 
-      {/* Chatbot Modal */}
       <Modal
         visible={showChatbot}
         animationType="slide"
         onRequestClose={() => setShowChatbot(false)}
         transparent={false}
       >
-        <SafeAreaView style={{ flex: 1, backgroundColor: '#F6F4F0' }}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: isDarkTheme ? '#1a1a1a' : '#F6F4F0' }}>
           <View style={{ 
             flexDirection: 'row', 
             alignItems: 'center', 
             padding: 12, 
-            backgroundColor: '#fff', 
+            backgroundColor: isDarkTheme ? '#2d2d2d' : '#fff', 
             borderBottomWidth: 1, 
-            borderColor: '#eee' 
+            borderColor: isDarkTheme ? '#404040' : '#eee' 
           }}>
             <TouchableOpacity 
               onPress={() => setShowChatbot(false)} 
               style={{ padding: 8, marginRight: 8 }}
               accessibilityLabel="Close health companion"
             >
-              <Text style={{ fontSize: 22, color: '#22c55e', fontWeight: 'bold' }}>Close</Text>
+              <Text style={{ fontSize: 22, color: theme.accent, fontWeight: 'bold' }}>Close</Text>
             </TouchableOpacity>
-            <Text style={{ fontSize: 20, fontWeight: '700', color: '#1A1A1A' }}>Health Companion</Text>
+            <Text style={{ fontSize: 20, fontWeight: '700', color: theme.textPrimary }}>Health Companion</Text>
           </View>
           <View style={{ flex: 1 }}>
             <ChatScreen 
